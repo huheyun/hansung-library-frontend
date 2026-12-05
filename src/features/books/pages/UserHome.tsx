@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
 import SearchBar from '../components/SearchBar';
 import BookCard from '../components/BookCard';
 import { useBookSearch, usePopularBooks } from '../hooks/useBookSearch';
@@ -7,7 +6,6 @@ import { DEFAULT_BOOK_COVER, handleCoverError } from '../lib/cover';
 import { useToast } from '@/shared/ui/toast';
 import './UserHome.css';
 import ChatButton from '@/features/chat/components/ChatButton';
-import { useAuth } from '@/features/auth/AuthContext';
 
 /** 인기 도서 표시 개수 */
 const POPULAR_LIMIT = 10;
@@ -19,8 +17,6 @@ const POPULAR_LIMIT = 10;
  * - 인기 도서: /api/books?sort=popular 로 받아 온 TOP 10
  */
 const UserHome = () => {
-  const navigate = useNavigate();
-  const { adminLogout } = useAuth();
   const toast = useToast();
   // 제출된 검색어 (null 이면 아직 검색하지 않음)
   const [submittedQuery, setSubmittedQuery] = useState<string | null>(null);
@@ -60,14 +56,6 @@ const UserHome = () => {
    */
   const handleClearSearch = () => {
     setSubmittedQuery(null);
-  };
-
-  /**
-   * 관리자 페이지로 이동하는 함수
-   */
-  const handleGoToAdmin = () => {
-    adminLogout(); // 기존 인증 상태 제거
-    navigate('/admin/auth'); // 인증 페이지로 이동
   };
 
   const scrollSlider = (direction: 'left' | 'right') => {
@@ -214,19 +202,7 @@ const UserHome = () => {
   };
 
   return (
-    <div className="user-home-page">
-      {/* 관리자 페이지 링크 */}
-      <div className="admin-link-container">
-        <button
-          type="button"
-          className="admin-link-button"
-          onClick={handleGoToAdmin}
-          title="관리자 페이지로 이동"
-        >
-          <span aria-hidden="true">🔧 </span>관리자 페이지
-        </button>
-      </div>
-
+    <div className="user-home-page container-page py-8 lg:py-12">
       {/* 메인 헤더 */}
       <header className="user-header">
         <div className="header-content">
@@ -236,7 +212,7 @@ const UserHome = () => {
         </div>
       </header>
 
-      <main className="user-main-content">
+      <div className="user-main-content">
         {/* 검색 섹션 */}
         <section className="search-section" aria-label="도서 검색">
           <SearchBar
@@ -267,14 +243,8 @@ const UserHome = () => {
             {renderPopularBooks()}
           </div>
         </section>
-      </main>
+      </div>
 
-      {/* 푸터 */}
-      <footer className="user-footer">
-        <div className="footer-content">
-          <p>&copy; 2025 한성대학교 도서관 검색 시스템</p>
-        </div>
-      </footer>
       <ChatButton />
     </div>
   );

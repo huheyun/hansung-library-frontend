@@ -1,7 +1,6 @@
 /* 책장 상태 페이지 스타일 */
 .book-shelf-page {
-  min-height: 100vh;
-  background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+  /* 레이아웃이 바탕·높이를 맡는다 (AdminLayout / UserLayout) */
 }
 
 .book-shelf-main {

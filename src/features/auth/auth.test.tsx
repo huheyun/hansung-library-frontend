@@ -118,15 +118,24 @@ describe('관리자 인증 흐름', () => {
     await waitFor(() => expect(currentPath()).toBe('/admin'));
   });
 
-  it('사용자 홈의 관리자 버튼은 로그아웃(토큰 삭제) 후 인증 페이지로 보낸다', async () => {
+  it('상단 바의 관리자 링크: 미인증이면 인증 페이지, 인증돼 있으면 관리자 대시보드로 간다', async () => {
     const user = userEvent.setup();
-    sessionStorage.setItem(ADMIN_TOKEN_KEY, 'demo-existing');
     renderAt('/');
-
-    await user.click(await screen.findByRole('button', { name: '관리자 페이지' }));
-
+    await user.click(await screen.findByRole('link', { name: '관리자' }));
     expect(await screen.findByLabelText('관리자 코드 입력')).toBeInTheDocument();
     expect(currentPath()).toBe('/admin/auth');
+  });
+
+  it('관리자 레이아웃의 로그아웃은 토큰을 지우고 사용자 홈으로 보낸다', async () => {
+    const user = userEvent.setup();
+    sessionStorage.setItem(ADMIN_TOKEN_KEY, 'demo-existing');
+    renderAt('/admin');
+
+    expect(await screen.findByRole('heading', { name: '대시보드' })).toBeInTheDocument();
+    // 사이드바(데스크톱)와 상단 바(태블릿)에 모두 있으므로 첫 번째 버튼을 누른다
+    await user.click(screen.getAllByRole('button', { name: '로그아웃' })[0]);
+
+    await waitFor(() => expect(currentPath()).toBe('/'));
     expect(sessionStorage.getItem(ADMIN_TOKEN_KEY)).toBeNull();
   });
 

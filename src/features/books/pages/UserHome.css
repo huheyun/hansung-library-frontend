@@ -5,8 +5,7 @@
  *   페이지 루트(.user-home-page) 기준으로 범위를 한정한다 (지연 로딩으로 CSS 로드 순서가 바뀌어도 동일하게 보이도록).
  */
 .user-home-page {
-  min-height: 100vh;
-  background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+  /* 레이아웃이 바탕·높이를 맡는다 (AdminLayout / UserLayout) */
   position: relative;
   display: flex;
   flex-direction: column;

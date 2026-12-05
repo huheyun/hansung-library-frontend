@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import Header from '@/shared/ui/Header';
+import { PageHeader } from '@/shared/ui/PageHeader';
 import { useToast } from '@/shared/ui/toast';
 import type { Book } from '@/shared/api';
 import { useRobotStatusQuery, SCANNING_POLL_MS } from '@/features/scan/api/queries';
@@ -136,9 +136,9 @@ const Books = () => {
   return (
     <div className="books-page">
       {/* 헤더 컴포넌트 */}
-      <Header title="도서 목록" />
+      <PageHeader title="도서 목록" description="전체 소장 도서와 서가 상태를 확인합니다." />
 
-      <main className="books-main">
+      <div className="books-main">
         {/* 필터 섹션 */}
         <section className="filter-section">
           <div className="filter-buttons">
@@ -248,7 +248,7 @@ const Books = () => {
             </div>
           )}
         </section>
-      </main>
+      </div>
     </div>
   );
 };

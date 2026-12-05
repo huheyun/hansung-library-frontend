@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import Header from '@/shared/ui/Header';
+import { PageHeader } from '@/shared/ui/PageHeader';
 import { useToast } from '@/shared/ui/toast';
 import type { Book, BookStatus, ShelfLocation } from '@/shared/api';
 import { getBookStatus } from '@/shared/lib/bookStatus';
@@ -166,9 +166,9 @@ const BookShelf = () => {
   return (
     <div className="book-shelf-page">
       {/* 헤더 컴포넌트 */}
-      <Header title="책장 상태" />
+      <PageHeader title="서가 상태" description="로봇 스캔 구역(1F-a)의 칸별 도서 상태입니다." />
 
-      <main className="book-shelf-main">
+      <div className="book-shelf-main">
         {/* 상태별 개수 요약 */}
         <div className="status-summary">
           <p>
@@ -276,7 +276,7 @@ const BookShelf = () => {
             </div>
           )}
         </section>
-      </main>
+      </div>
     </div>
   );
 };

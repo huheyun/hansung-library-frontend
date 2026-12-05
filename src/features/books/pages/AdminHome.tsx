@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import Header from '@/shared/ui/Header';
+import { PageHeader } from '@/shared/ui/PageHeader';
 import SearchBar from '../components/SearchBar';
 import ScanControls from '@/features/scan/components/ScanControls';
 import BookCard from '../components/BookCard';
@@ -49,9 +49,9 @@ const AdminHome = () => {
 
   return (
     <div className="admin-home-page">
-      <Header />
+      <PageHeader title="대시보드" description="도서 검색과 로봇 서가 스캔을 관리합니다." />
 
-      <main className="admin-main-content" style={{ padding: '1.5rem' }}>
+      <div className="admin-main-content">
         {/* 검색 섹션 */}
         <section className="search-section">
           <SearchBar onSearch={handleSearch} disabled={isSearching} />
@@ -106,13 +106,7 @@ const AdminHome = () => {
         <section className="scan-section">
           <ScanControls />
         </section>
-      </main>
-      {/* 푸터 */}
-      <footer className="user-footer">
-        <div className="footer-content">
-          <p>&copy; 2025 한성대학교 도서관 검색 시스템</p>
-        </div>
-      </footer>
+      </div>
     </div>
   );
 };
