@@ -1,6 +1,6 @@
 {
-  "short_name": "React App",
-  "name": "Create React App Sample",
+  "short_name": "HSU 도서관",
+  "name": "한성대 학술정보관 검색 시스템",
   "icons": [
     {
       "src": "favicon.ico",
