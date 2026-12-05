@@ -93,6 +93,24 @@ describe('관리자 인증 흐름', () => {
     expect(sessionStorage.getItem(ADMIN_TOKEN_KEY)).toBeNull();
   });
 
+  it('로그인 엔드포인트가 없는 백엔드(404)면 데모 모드 안내를 보여준다', async () => {
+    const user = userEvent.setup();
+    server.use(
+      http.post('*/api/admin/login', () =>
+        HttpResponse.json({ error: 'Not Found' }, { status: 404 }),
+      ),
+    );
+    renderAt('/admin/auth');
+
+    await user.type(await screen.findByLabelText('관리자 코드 입력'), DEMO_ADMIN_CODE);
+    await user.click(screen.getByRole('button', { name: '확인' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      '관리자 인증(/api/admin/login)을 지원하지 않습니다',
+    );
+    expect(sessionStorage.getItem(ADMIN_TOKEN_KEY)).toBeNull();
+  });
+
   it('이미 인증된 상태로 인증 페이지에 오면 관리자 메인으로 이동한다', async () => {
     sessionStorage.setItem(ADMIN_TOKEN_KEY, 'demo-existing');
     renderAt('/admin/auth');

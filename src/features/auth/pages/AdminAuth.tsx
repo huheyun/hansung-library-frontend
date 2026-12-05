@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { Navigate, useLocation, useNavigate } from 'react-router-dom';
-import { useAuth } from '../AuthContext';
+import { AdminAuthUnavailableError, useAuth } from '../AuthContext';
 import DemoCodeHint from '../components/DemoCodeHint';
 import { getRedirectPath } from '../redirect';
 import './AdminAuth.css';
@@ -53,7 +53,11 @@ const AdminAuth = () => {
       setAuthError('잘못된 관리자 코드입니다.');
     } catch (error) {
       console.error('관리자 인증 실패:', error);
-      setAuthError('인증 서버에 연결할 수 없습니다. 잠시 후 다시 시도해 주세요.');
+      setAuthError(
+        error instanceof AdminAuthUnavailableError
+          ? '이 백엔드는 관리자 인증(/api/admin/login)을 지원하지 않습니다. 관리자 화면은 데모 모드(VITE_USE_MOCK=true)에서 사용할 수 있습니다.'
+          : '인증 서버에 연결할 수 없습니다. 잠시 후 다시 시도해 주세요.',
+      );
     } finally {
       setIsSubmitting(false);
     }

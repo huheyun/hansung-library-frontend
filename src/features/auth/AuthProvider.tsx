@@ -1,7 +1,7 @@
 import { useCallback, useMemo, useState, type ReactNode } from 'react';
 import { isAxiosError } from 'axios';
 import { ADMIN_TOKEN_KEY, adminLogin as requestAdminLogin } from '@/shared/api';
-import { AuthContext, type AuthContextValue } from './AuthContext';
+import { AdminAuthUnavailableError, AuthContext, type AuthContextValue } from './AuthContext';
 
 /** 세션스토리지에서 토큰을 읽는다 (접근 불가 환경 대비) */
 const readToken = (): string | null => {
@@ -29,6 +29,11 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     } catch (error) {
       if (isAxiosError(error) && error.response?.status === 401) {
         return false;
+      }
+      // 원본 Flask 백엔드(VITE_USE_MOCK=false)에는 로그인 라우트가 없어 404/405 가 온다
+      const status = isAxiosError(error) ? error.response?.status : undefined;
+      if (status === 404 || status === 405) {
+        throw new AdminAuthUnavailableError();
       }
       throw error;
     }

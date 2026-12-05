@@ -13,11 +13,14 @@
 
 - **목 API**: `/api/books`, `/api/search`, `/api/scan`, `/api/scan_exit`, `/api/robot_status`, `/api/set_robot_status`, `/api/update_book_status`, `/api/chat`, `/api/book-click`, `/api/book-cancel`, `/api/admin/login` 모두 MSW 핸들러로 응답합니다. 개발 서버와 프로덕션 빌드 둘 다에서 동작합니다.
 - **데이터**: 원본 백엔드의 `books.json`(28권)을 fixture로 씁니다. 상태는 메모리에만 있어서 새로고침하면 초기화됩니다.
-- **서가 판정 로직**: 백엔드의 `update_book_status_logic`(Python)을 순수 TypeScript 함수(`src/shared/domain/shelfStatus.ts`)로 옮겼습니다. 원본 Python 함수를 직접 실행해 얻은 결과로 테이블 테스트를 만들어 동작이 같은지 확인합니다. 원본이 예외로 죽는 빈 스캔 같은 경우는 해당 칸 전체를 누락으로 처리합니다.
+- **서가 판정 로직**: 백엔드의 `update_book_status_logic`(Python)을 순수 TypeScript 함수(`src/shared/domain/shelfStatus.ts`)로 옮겼습니다. 원본 Python 함수를 직접 실행해 얻은 결과로 테이블 테스트를 만들어 동작이 같은지 확인합니다. 단, 의도적으로 다른 점이 하나 있습니다: 빈 스캔(바코드 0개, 또는 전부 다른 칸 책)이면 원본은 `IndexError`로 500을 돌려주지만, 이 포트와 목 `/api/update_book_status`는 200으로 응답하고 해당 칸 전체를 누락으로 처리합니다.
 - **스캔 시뮬레이터**: 관리자 화면에서 스캔을 시작하면 로봇 상태가 `scanning`이 되고, 칸마다 2~4초씩 서가 4칸을 차례로 지나갑니다. 회차마다 일부 칸에 누락, 순서 섞기, 다른 칸 책 섞기를 넣은 스캔 결과로 도서 상태가 바뀌고, 다 돌면 `complete`가 됩니다. 진행 상황은 진행 표시줄과 서가 화면에 실시간으로 반영됩니다.
 - **챗봇**: 실제 LLM 대신 시나리오 기반 목 답변(운영시간, 대출·반납 규정, 도서 위치, 학년·분야별 추천 등)을 SSE(`text/event-stream`)로 토큰 단위로 흘려보내고, 화면은 `ReadableStream`으로 받아 그대로 그립니다. 목 답변은 **데모용이며 학술정보관 공식 정보가 아닙니다.**
 
 `VITE_USE_MOCK=false`로 두면 MSW를 끄고 `VITE_API_BASE`의 실제 백엔드로 요청합니다. 챗봇 클라이언트는 원본 Flask의 JSON 응답(`{answer, sources, ...}`)도 처리합니다.
+단, 원본 Flask 백엔드에는 `/api/admin/login`이 없으므로 이 모드에서는 **관리자 화면(`/admin/*`)에 들어갈 수 없습니다**(인증 화면에 그 사유가 표시됩니다). 관리자 기능은 데모 모드에서 쓰거나, 백엔드에 같은 규격(`POST {code}` → `{token}`, 틀리면 401)의 엔드포인트를 추가해야 합니다.
+
+> **주의 (MSW와 보안 컨텍스트)**: MSW는 Service Worker를 쓰므로 `localhost` 또는 HTTPS에서만 동작합니다. 태블릿에서 `http://<LAN-IP>:3000`처럼 HTTP로 접속하면 목 서버가 켜지지 않아 API가 모두 실패하며, 이때 화면 상단에 경고가 표시됩니다. 태블릿 확인은 HTTPS 터널(예: `npx localtunnel`, ngrok)이나 HTTPS 개발 서버를 쓰세요.
 
 ## 화면
 
@@ -32,7 +35,7 @@
 
 ### 데모 관리자 코드
 
-데모 모드에서 관리자 코드는 **`0000`** 입니다(`VITE_DEMO_ADMIN_CODE`로 바꿀 수 있고, 인증 화면에도 힌트로 표시됩니다).
+데모 모드의 관리자 코드는 **인증 화면에 힌트로 표시**됩니다. 기본값은 없고, `VITE_DEMO_ADMIN_CODE`를 비워 두면 페이지를 열 때마다 4자리 난수 코드가 새로 만들어집니다(고정하려면 `.env`에 지정).
 목 서버가 코드를 검사해 토큰을 내주며, 토큰은 `sessionStorage`에 저장됩니다. 실제 보안 기능이 아니라 데모용 흐름입니다.
 
 ## 기술 스택
@@ -72,7 +75,7 @@ npm run preview        # http://localhost:4173
 |---|---|---|
 | `VITE_USE_MOCK` | `true` | `false`면 MSW를 켜지 않고 실제 백엔드로 요청 |
 | `VITE_API_BASE` | (비움) | 실제 백엔드 주소. 비우면 같은 출처로 요청 |
-| `VITE_DEMO_ADMIN_CODE` | `0000` | 목 서버가 허용하는 관리자 코드 |
+| `VITE_DEMO_ADMIN_CODE` | (비움 → 로드마다 난수) | 목 서버가 허용하는 관리자 코드 |
 
 ## 스크립트
 
