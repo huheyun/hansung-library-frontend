@@ -24,10 +24,10 @@ import {
 import { useToast } from '@/shared/ui/toast';
 import { useRobotStatusQuery, SCANNING_POLL_MS } from '@/features/scan/api/queries';
 import { useScanBookSync } from '@/features/scan/hooks/useScanBookSync';
-import { BookDetailSheet } from '@/features/shelf/components/BookDetailSheet';
+import { BookDetailSheet } from '@/features/books/components/BookDetailSheet';
 import { STATUS_ORDER, countByStatus } from '@/features/shelf/lib/shelfStatus';
 import { useBooksQuery } from '../api/queries';
-import { Highlight } from '../admin/Highlight';
+import { Highlight } from '../components/Highlight';
 
 type StatusFilter = 'all' | BookStatus;
 type ZoneFilter = 'all' | 'robot' | 'general';
@@ -424,7 +424,7 @@ const Books = () => {
         </Card>
       )}
 
-      <BookDetailSheet book={selectedBook} onClose={() => setSelected(null)} />
+      <BookDetailSheet mode="admin" book={selectedBook} onClose={() => setSelected(null)} />
     </div>
   );
 };

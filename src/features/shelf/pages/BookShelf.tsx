@@ -18,7 +18,7 @@ import { useBooksQuery } from '@/features/books/api/queries';
 import { useRobotStatusQuery, SCANNING_POLL_MS } from '@/features/scan/api/queries';
 import { useScanBookSync } from '@/features/scan/hooks/useScanBookSync';
 import ScanProgressBar from '@/features/scan/components/ScanProgressBar';
-import { BookDetailSheet } from '../components/BookDetailSheet';
+import { BookDetailSheet } from '@/features/books/components/BookDetailSheet';
 import { ShelfCard } from '../components/ShelfCard';
 import { useRecentStatusChanges } from '../hooks/useRecentStatusChanges';
 import { STATUS_ORDER, countByStatus, groupByLocation, robotZoneBooks } from '../lib/shelfStatus';
@@ -196,7 +196,7 @@ const BookShelf = () => {
         </div>
       )}
 
-      <BookDetailSheet book={selectedBook} onClose={() => setSelected(null)} />
+      <BookDetailSheet mode="admin" book={selectedBook} onClose={() => setSelected(null)} />
     </div>
   );
 };

@@ -3,7 +3,7 @@ import { ArrowDown, SquarePen } from 'lucide-react';
 import type { ChatBookRef } from '@/shared/api/types';
 import { Button } from '@/shared/ui';
 import { AssistantAvatar } from '../components/AssistantAvatar';
-import { BookDetailSheet } from '../components/BookDetailSheet';
+import { BookDetailSheet } from '@/features/books/components/BookDetailSheet';
 import { Composer } from '../components/Composer';
 import MessageList from '../components/MessageList';
 import RecommendFlow from '../components/RecommendFlow';
@@ -182,7 +182,7 @@ const Chat = () => {
         </div>
       </div>
 
-      <BookDetailSheet book={openBook} onClose={() => setOpenBook(null)} />
+      <BookDetailSheet book={openBook} searchLink onClose={() => setOpenBook(null)} />
     </div>
   );
 };

@@ -15,8 +15,8 @@ import {
   EmptyState,
   SearchInput,
 } from '@/shared/ui';
-import { BookDetailSheet } from '@/features/shelf/components/BookDetailSheet';
-import { Highlight } from './Highlight';
+import { BookDetailSheet } from '@/features/books/components/BookDetailSheet';
+import { Highlight } from '../components/Highlight';
 
 const RESULT_LIMIT = 6;
 
@@ -138,7 +138,7 @@ export function AdminSearch({ className }: { className?: string }) {
         )}
       </div>
 
-      <BookDetailSheet book={selected} onClose={() => setSelected(null)} />
+      <BookDetailSheet mode="admin" book={selected} onClose={() => setSelected(null)} />
     </Card>
   );
 }

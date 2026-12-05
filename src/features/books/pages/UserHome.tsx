@@ -13,7 +13,7 @@ import { CategoryFilter } from '../components/CategoryFilter';
 import { PopularRail } from '../components/PopularRail';
 import { SearchCombobox } from '../components/SearchCombobox';
 import { BookGridCard, SearchResults, type ResultView } from '../components/SearchResults';
-import { usePopularBooks } from '../hooks/useBookSearch';
+import { usePopularBooks } from '../hooks/usePopularBooks';
 import { useRecentSearches } from '../hooks/useRecentSearches';
 import { useSearchResults, useSearchSuggestions } from '../hooks/useSearch';
 import { CATEGORY_META } from '../lib/categoryIcons';
