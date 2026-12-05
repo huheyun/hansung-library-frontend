@@ -28,14 +28,14 @@ describe('App (MSW 목 서버)', () => {
 
     expect(await screen.findByText(DEMO_ADMIN_CODE)).toBeInTheDocument();
 
-    const input = screen.getByLabelText('관리자 코드 입력');
+    const input = screen.getByLabelText('관리자 코드');
     await user.type(input, 'wrong');
     await user.click(screen.getByRole('button', { name: '확인' }));
     expect(await screen.findByText('잘못된 관리자 코드입니다.')).toBeInTheDocument();
 
     await user.type(input, DEMO_ADMIN_CODE);
     await user.click(screen.getByRole('button', { name: '확인' }));
-    expect(await screen.findByRole('button', { name: /책 스캔 시작/ })).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: '스캔 시작' })).toBeInTheDocument();
   });
 
   it('없는 경로는 사용자 홈으로 리다이렉트한다', async () => {

@@ -49,7 +49,7 @@ const AdminAuth = () => {
         navigate(redirectTo, { replace: true });
         return;
       }
-      setAuthError('잘못된 관리자 코드입니다. 다시 확인해 주세요.');
+      setAuthError('잘못된 관리자 코드입니다.');
     } catch (error) {
       console.error('관리자 인증 실패:', error);
       setAuthError(
