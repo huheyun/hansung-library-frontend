@@ -31,7 +31,8 @@ const UserHome = () => {
 
   const hasSearched = submittedQuery !== null;
   const isSearching = search.isFetching;
-  const searchResults = search.data ?? [];
+  const searchResults = search.data?.items ?? [];
+  const searchTotal = search.data?.total ?? 0;
 
   // 검색 실패 시 토스트 안내 (요청이 실패할 때마다 한 번)
   const { isError: isSearchError, errorUpdatedAt } = search;
@@ -105,7 +106,7 @@ const UserHome = () => {
         {searchResults.length > 0 ? (
           <>
             <h3 className="results-title" aria-live="polite">
-              검색 결과 ({searchResults.length}건)
+              검색 결과 ({searchTotal}건)
             </h3>
             <div className="book-cards-grid">
               {searchResults.map((book, index) => (

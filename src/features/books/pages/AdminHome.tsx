@@ -22,7 +22,8 @@ const AdminHome = () => {
   // 첫 로드에만 스피너를 보인다. 스캔 중 ['books'] 무효화로 생기는 백그라운드 재요청 때는
   // 기존 결과를 유지해야 BookCard(안내 모달 포함)가 언마운트되지 않는다.
   const isSearching = search.isPending && search.isFetching;
-  const searchResults = search.data ?? [];
+  const searchResults = search.data?.items ?? [];
+  const searchTotal = search.data?.total ?? 0;
 
   // 검색 실패 시 토스트 안내 (요청이 실패할 때마다 한 번)
   const { isError: isSearchError, errorUpdatedAt } = search;
@@ -84,7 +85,7 @@ const AdminHome = () => {
             <div className="results-container">
               {searchResults.length > 0 ? (
                 <>
-                  <h3 className="results-title">검색 결과 ({searchResults.length}건)</h3>
+                  <h3 className="results-title">검색 결과 ({searchTotal}건)</h3>
                   <div className="book-cards-grid">
                     {searchResults.map((book, index) => (
                       <BookCard key={`${book.barcode}-${index}`} book={book} />

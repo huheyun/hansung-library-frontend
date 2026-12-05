@@ -9,6 +9,7 @@
  *   키워드 매칭 시나리오로 대신한다.
  * - 도서 추천/도서 위치 답변은 목 DB(원본 books.json 28권)의 실제 도서만 사용한다.
  */
+import { isRobotZoneLocation } from '@/shared/lib/zones';
 import type { Book, ChatSource } from '@/shared/api/types';
 import { LIBRARY_HOMEPAGE_URL } from '@/shared/lib/links';
 
@@ -252,8 +253,8 @@ const KDC_FIELDS = [
 /** 데모 장서(조선 시대 문집)와 잘 맞는 분야 */
 const MATCHING_FIELDS = new Set(['총류', '철학', '언어', '문학', '역사']);
 
-/** "풍고집 1" → "풍고집" */
-const seriesName = (title: string) => title.replace(/\s*\d+$/, '').trim();
+/** "풍고집 1" → "풍고집" (공백 뒤 권차만 뗀다. "1984" 는 그대로) */
+const seriesName = (title: string) => title.replace(/\s+\d+$/, '').trim();
 
 function groupBySeries(books: Book[]): Map<string, Book[]> {
   const groups = new Map<string, Book[]>();
@@ -345,9 +346,11 @@ function recommendBooks(question: string, books: Book[]): ChatScenarioAnswer {
 function lookupBooks(question: string, books: Book[]): ChatScenarioAnswer | null {
   const groups = groupBySeries(books);
   const compact = question.replace(/\s+/g, '');
-  const matched = [...groups.entries()].filter(([name]) =>
-    compact.includes(name.replace(/\s+/g, '')),
-  );
+  // 두 글자 이하 제목은 일반 문장과 우연히 겹치기 쉬워 제외한다
+  const matched = [...groups.entries()].filter(([name]) => {
+    const key = name.replace(/\s+/g, '');
+    return key.length >= 3 && compact.includes(key);
+  });
   if (matched.length === 0) return null;
 
   const found = matched.flatMap(([, volumes]) => volumes);
@@ -373,7 +376,11 @@ export function resolveChatScenario(question: string, books: Book[]): ChatScenar
   const q = question.trim();
 
   if (/추천|읽을만한|읽을 만한/.test(q)) {
-    const rec = recommendBooks(q, books);
+    // 추천 문구는 원본 장서(조선 시대 문집, 로봇 구역)에 맞춰 쓰였으므로 그 책들로만 추천한다
+    const rec = recommendBooks(
+      q,
+      books.filter((b) => isRobotZoneLocation(b.location)),
+    );
     return { ...rec, answer: withNotice(rec.answer) };
   }
 

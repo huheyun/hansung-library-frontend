@@ -3,6 +3,7 @@ import Header from '@/shared/ui/Header';
 import { useToast } from '@/shared/ui/toast';
 import type { Book, BookStatus, ShelfLocation } from '@/shared/api';
 import { getBookStatus } from '@/shared/lib/bookStatus';
+import { isRobotZoneLocation } from '@/shared/lib/zones';
 import { useBooksQuery } from '@/features/books/api/queries';
 import { DEFAULT_BOOK_COVER, handleCoverError } from '@/features/books/lib/cover';
 import { useRobotStatusQuery, SCANNING_POLL_MS } from '@/features/scan/api/queries';
@@ -113,11 +114,16 @@ const BookShelf = () => {
 
   // 도서 목록
   const {
-    data: books = EMPTY_BOOKS,
+    data: allBooks = EMPTY_BOOKS,
     isPending: isLoading,
     isError,
     refetch,
   } = useBooksQuery({ refetchInterval: isScanning ? SCANNING_POLL_MS * 2 : false });
+  // 서가 상태 화면은 로봇이 스캔하는 구역(1F-a-*)만 보여 준다 (일반 서가는 스캔 대상이 아님)
+  const books = useMemo(
+    () => allBooks.filter((book) => isRobotZoneLocation(book.location)),
+    [allBooks],
+  );
 
   // 필터 상태 관리
   const [currentFilter, setCurrentFilter] = useState<BookStatus | null>(null);

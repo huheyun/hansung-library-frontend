@@ -18,7 +18,7 @@ export const userBookKeys = {
 export function useBookSearch(query: string | null) {
   return useQuery({
     queryKey: userBookKeys.search(query ?? ''),
-    queryFn: () => searchBooks(query ?? ''),
+    queryFn: ({ signal }) => searchBooks(query ?? '', { signal }),
     enabled: query !== null,
   });
 }
@@ -27,7 +27,7 @@ export function useBookSearch(query: string | null) {
 export function usePopularBooks(limit = 10) {
   return useQuery({
     queryKey: userBookKeys.popular(limit),
-    queryFn: () => getPopularBooks(limit),
+    queryFn: ({ signal }) => getPopularBooks(limit, { signal }),
     staleTime: 5 * 60_000,
   });
 }

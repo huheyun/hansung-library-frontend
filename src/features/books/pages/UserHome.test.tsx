@@ -4,7 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { renderWithProviders } from '@/test/render';
 import { server } from '@/mocks/node';
-import booksFixture from '@/mocks/fixtures/books.json';
+import { db } from '@/mocks/db';
 import UserHome from './UserHome';
 
 const searchInput = () => screen.getByLabelText('책 제목 또는 저자');
@@ -85,13 +85,14 @@ describe('UserHome 검색 (TanStack Query + MSW)', () => {
 });
 
 describe('UserHome 인기 도서', () => {
-  it('목 데이터(fixture)의 도서 10권을 순위와 함께 보여준다', async () => {
+  it('대출 수 기준 인기 도서 10권을 순위와 함께 보여준다', async () => {
     renderWithProviders(<UserHome />);
 
     const list = await screen.findByRole('list', { name: '인기 도서 목록' });
     const items = within(list).getAllByRole('listitem');
+    const [popularTop] = db.getPopularBooks(1);
     expect(items).toHaveLength(10);
-    expect(within(items[0]).getByTitle(booksFixture[0].title)).toBeInTheDocument();
+    expect(within(items[0]).getByTitle(popularTop.title)).toBeInTheDocument();
     expect(within(items[0]).getByText('#1')).toBeInTheDocument();
 
     // 슬라이더 버튼은 접근 가능한 이름을 가진다
@@ -100,7 +101,7 @@ describe('UserHome 인기 도서', () => {
   });
 
   it('인기 도서 요청이 실패하면 오류 안내를 보여준다', async () => {
-    server.use(http.get('*/api/books', () => HttpResponse.json(null, { status: 500 })));
+    server.use(http.get('*/api/books/popular', () => HttpResponse.json(null, { status: 500 })));
     renderWithProviders(<UserHome />);
 
     await waitFor(() =>
