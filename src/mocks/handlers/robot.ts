@@ -6,6 +6,7 @@ import {
   type SetRobotStatusResponse,
 } from '@/shared/api/types';
 import { db } from '../db';
+import { getScanProgress } from '../sim/scanSimulator';
 import { API, networkDelay } from './utils';
 
 function isRobotStatus(value: unknown): value is RobotStatus {
@@ -16,7 +17,12 @@ export const robotHandlers = [
   // 로봇 상태 조회
   http.get(`${API}/robot_status`, async () => {
     await networkDelay(100);
-    return HttpResponse.json<RobotStatusResponse>({ status: db.getRobotStatus() });
+    // progress 는 스캔 시뮬레이터 확장 필드 (스캔을 시작한 적이 있을 때만)
+    const progress = getScanProgress();
+    return HttpResponse.json<RobotStatusResponse>({
+      status: db.getRobotStatus(),
+      ...(progress && { progress }),
+    });
   }),
 
   // 로봇 상태 설정 (normal | scanning | complete 외에는 400)
