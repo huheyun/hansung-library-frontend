@@ -1,0 +1,168 @@
+/**
+ * 백엔드(Flask) API 도메인 타입
+ * 출처: docs/reference/backend-app.py, backend-book_service.py, backend-books.json
+ *
+ * 필드명은 백엔드 JSON 그대로 유지한다(snake_case, 'wrong-location' 등 하이픈 키 포함).
+ */
+
+/** 책장 칸 위치 코드 (예: "1F-a-1") */
+export type ShelfLocation = string;
+
+/** 도서 바코드 (예: "0266912") */
+export type Barcode = string;
+
+/** 도서 상태 (books.json 의 status 필드 / 스캔 결과 키와 동일) */
+export type BookStatus = 'available' | 'not-available' | 'misplaced' | 'wrong-location';
+
+export const BOOK_STATUSES: readonly BookStatus[] = [
+  'available',
+  'not-available',
+  'misplaced',
+  'wrong-location',
+] as const;
+
+/** 도서 (GET /api/books, GET /api/search 응답 원소) */
+export interface Book {
+  barcode: Barcode;
+  title: string;
+  author: string;
+  location: ShelfLocation;
+  /** 같은 location 안에서의 기대 순서 (1부터) */
+  position: number;
+  call_number: string;
+  image_url: string;
+  /** 정상 위치에 꽂혀 있음 */
+  available: boolean;
+  /** 같은 칸에 있으나 순서가 잘못됨 */
+  misplaced: boolean;
+  /** 다른 칸에 잘못 꽂힘 */
+  'wrong-location': boolean;
+  status: BookStatus;
+}
+
+/** 로봇 상태 */
+export type RobotStatus = 'normal' | 'scanning' | 'complete';
+
+export const ROBOT_STATUSES: readonly RobotStatus[] = ['normal', 'scanning', 'complete'] as const;
+
+/** GET /api/robot_status 응답 */
+export interface RobotStatusResponse {
+  status: RobotStatus;
+}
+
+/** POST /api/set_robot_status 요청 */
+export interface SetRobotStatusRequest {
+  status: RobotStatus;
+}
+
+/** POST /api/set_robot_status 응답 (실패 시 400) */
+export type SetRobotStatusResponse =
+  { success: true; status: RobotStatus } | { success: false; error: string };
+
+/** POST /api/scan, /api/scan_exit 응답 */
+export interface ScanCommandResponse {
+  success: boolean;
+  message: string;
+  error?: string;
+}
+
+/**
+ * POST /api/update_book_status 요청
+ * 칸 위치 → 스캔된 바코드 순서 목록. 백엔드는 첫 번째 키만 처리한다.
+ * 예: { "1F-a-1": ["0266912", "0266913"] }
+ */
+export type ScanPayload = Record<ShelfLocation, Barcode[]>;
+
+/** POST /api/update_book_status 응답 (update_book_status_logic 요약 결과) */
+export interface ScanResult {
+  /** 정상 위치 책 */
+  available: Barcode[];
+  /** 순서가 잘못된 책 */
+  misplaced: Barcode[];
+  /** 다른 칸에서 온 책 */
+  'wrong-location': Barcode[];
+  /** 기대했으나 스캔되지 않은 책 */
+  'not-available': Barcode[];
+}
+
+/** 챗봇 대화 기록 항목 */
+export interface ChatHistoryItem {
+  role: 'user' | 'assistant';
+  content: string;
+}
+
+/** POST /api/chat 요청 */
+export interface ChatRequest {
+  message: string;
+  history?: ChatHistoryItem[];
+}
+
+/** RAG 응답 출처 */
+export interface ChatSource {
+  title: string;
+  /** 출처 문서/페이지 URL (있을 경우) */
+  url?: string;
+  /** 근거 발췌 */
+  snippet?: string;
+  /** 도서 출처일 경우 바코드/위치 */
+  barcode?: Barcode;
+  location?: ShelfLocation;
+}
+
+/** 토큰 사용량 */
+export interface ChatUsage {
+  prompt_tokens?: number;
+  completion_tokens?: number;
+  total_tokens?: number;
+}
+
+/** POST /api/chat 응답 */
+export interface ChatResponse {
+  answer: string;
+  sources: ChatSource[];
+  usage?: ChatUsage;
+  requestId: string;
+}
+
+/** POST /api/book-click 요청 (로봇 도서 안내 요청) */
+export interface BookGuideRequest {
+  id: Barcode;
+  title: string;
+  timestamp: string;
+}
+
+/** POST /api/book-click 응답 */
+export interface BookGuideResponse {
+  success: boolean;
+  requestId: string;
+  message?: string;
+}
+
+/** POST /api/book-cancel 요청 */
+export interface BookGuideCancelRequest {
+  id: Barcode;
+  requestId: string | null;
+  timestamp: string;
+}
+
+/** POST /api/book-cancel 응답 */
+export interface BookGuideCancelResponse {
+  success: boolean;
+  message?: string;
+}
+
+/** POST /api/admin/login 요청 */
+export interface AdminLoginRequest {
+  code: string;
+}
+
+/** POST /api/admin/login 응답 (실패 시 401 + ApiErrorResponse) */
+export interface AdminLoginResponse {
+  token: string;
+}
+
+/** 공통 에러 응답 */
+export interface ApiErrorResponse {
+  error: string;
+  requestId?: string;
+}
