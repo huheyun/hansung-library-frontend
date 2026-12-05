@@ -1,22 +1,38 @@
-import { useState, useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import Header from '@/shared/ui/Header';
-import { getBooks, type Book } from '@/shared/api';
+import { useToast } from '@/shared/ui/toast';
+import type { Book } from '@/shared/api';
+import { useRobotStatusQuery, SCANNING_POLL_MS } from '@/features/scan/api/queries';
+import { useScanBookSync } from '@/features/scan/hooks/useScanBookSync';
+import { useBooksQuery } from '../api/queries';
 import './Books.css';
 
 type BookFilter = 'all' | 'available' | 'not-available' | 'misplaced' | 'wrong-location';
 type SortField = 'title' | 'author' | 'location' | 'call_number' | 'barcode';
 type SortDirection = 'asc' | 'desc';
 
+const EMPTY_BOOKS: Book[] = [];
+
 /**
  * 도서 목록 페이지 컴포넌트
  * 모든 도서의 목록을 테이블 형태로 표시
  * 도서 상태별 필터링 기능 포함
+ * 로봇이 스캔 중이면 도서 목록을 주기적으로 다시 불러와 실시간으로 반영한다.
  */
 const Books = () => {
-  // 도서 목록 상태 관리
-  const [books, setBooks] = useState<Book[]>([]);
-  // 로딩 상태 관리
-  const [isLoading, setIsLoading] = useState(true);
+  const toast = useToast();
+  // 로봇 상태 (스캔 중이면 도서 목록 실시간 갱신)
+  const { data: robot } = useRobotStatusQuery();
+  useScanBookSync(robot);
+  // 도서 목록
+  const {
+    data: books = EMPTY_BOOKS,
+    isPending: isLoading,
+    isError,
+    refetch,
+  } = useBooksQuery({
+    refetchInterval: robot?.status === 'scanning' ? SCANNING_POLL_MS * 2 : false,
+  });
   // 필터 상태 관리
   const [filter, setFilter] = useState<BookFilter>('all');
   // 정렬 상태 관리
@@ -24,21 +40,10 @@ const Books = () => {
   // 정렬 방향 관리
   const [sortDirection, setSortDirection] = useState<SortDirection>('asc');
 
-  /**
-   * 도서 목록 로드 함수
-   */
-  const loadBooks = async () => {
-    try {
-      setIsLoading(true);
-      const booksData = await getBooks();
-      setBooks(booksData);
-    } catch (error) {
-      console.error('도서 목록 로드 실패:', error);
-      alert('도서 목록을 불러오는데 실패했습니다.');
-    } finally {
-      setIsLoading(false);
-    }
-  };
+  // 도서 목록 로드 실패 알림
+  useEffect(() => {
+    if (isError) toast.error('도서 목록을 불러오는데 실패했습니다.');
+  }, [isError, toast]);
 
   /**
    * 도서 상태에 따른 클래스명과 텍스트를 반환하는 함수
@@ -127,16 +132,6 @@ const Books = () => {
 
   const filteredBooks = getFilteredBooks();
 
-  /**
-   * 컴포넌트 마운트 시 도서 목록 로드
-   */
-  // TODO(G5): TanStack Query 로 교체 예정 — 그때까지 마운트 시 1회 수동 로드
-  /* eslint-disable react-hooks/set-state-in-effect */
-  useEffect(() => {
-    loadBooks();
-  }, []);
-  /* eslint-enable react-hooks/set-state-in-effect */
-
   return (
     <div className="books-page">
       {/* 헤더 컴포넌트 */}
@@ -191,6 +186,13 @@ const Books = () => {
             <div className="loading-container">
               <div className="loading-spinner"></div>
               <p>도서 목록을 불러오는 중...</p>
+            </div>
+          ) : isError && books.length === 0 ? (
+            <div className="loading-container">
+              <p>도서 목록을 불러오지 못했습니다.</p>
+              <button className="filter-button" onClick={() => void refetch()}>
+                다시 시도
+              </button>
             </div>
           ) : (
             <div className="table-container">

@@ -1,6 +1,12 @@
-import { useState, useEffect } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import Header from '@/shared/ui/Header';
-import { getBooks, type Book, type BookStatus, type ShelfLocation } from '@/shared/api';
+import { useToast } from '@/shared/ui/toast';
+import type { Book, BookStatus, ShelfLocation } from '@/shared/api';
+import { getBookStatus } from '@/shared/lib/bookStatus';
+import { useBooksQuery } from '@/features/books/api/queries';
+import { useRobotStatusQuery, SCANNING_POLL_MS } from '@/features/scan/api/queries';
+import { useScanBookSync } from '@/features/scan/hooks/useScanBookSync';
+import ScanProgressBar from '@/features/scan/components/ScanProgressBar';
 import './BookShelf.css';
 
 /** 책장 그리드에 표시할 도서 항목 */
@@ -9,10 +15,10 @@ interface ShelfItem {
   barcode: string;
   image_url: string;
   status_label: string;
-  color_class: BookStatus | '';
+  color_class: BookStatus;
 }
 
-type GroupedShelves = Record<ShelfLocation, ShelfItem[]>;
+type GroupedShelves = [ShelfLocation, ShelfItem[]][];
 
 interface StatusCounts {
   available: number;
@@ -21,121 +27,108 @@ interface StatusCounts {
   wrongLocation: number;
 }
 
+/** 책장 화면의 상태 라벨 */
+const STATUS_LABELS: Record<BookStatus, string> = {
+  available: '책 있음',
+  'not-available': '책이 없음',
+  misplaced: '순서 잘못됨',
+  'wrong-location': '잘못 배치됨',
+};
+
 /**
- * 책장 상태 페이지 컴포넌트
- * 도서를 책장 위치별로 그리드 형태로 표시
- * 상태별 필터링 및 실시간 업데이트 기능 포함
+ * 도서를 위치별로 그룹화하는 함수
+ * 위치 목록은 데이터에서 뽑아내며, 처음 등장한 순서를 유지한다.
+ * 같은 칸 안에서는 기대 순서(position) 순으로 정렬한다.
  */
-const BookShelf = () => {
-  // 그룹화된 책장 상태 관리
-  const [groupedShelves, setGroupedShelves] = useState<GroupedShelves>({});
-  // 로딩 상태 관리
-  const [isLoading, setIsLoading] = useState(true);
-  // 필터 상태 관리
-  const [currentFilter, setCurrentFilter] = useState<BookStatus | null>(null);
-  // 상태별 개수 관리
-  const [statusCounts, setStatusCounts] = useState<StatusCounts>({
+const groupBooksByLocation = (books: Book[]): GroupedShelves => {
+  const grouped = new Map<ShelfLocation, Book[]>();
+
+  books.forEach((book) => {
+    const list = grouped.get(book.location);
+    if (list) list.push(book);
+    else grouped.set(book.location, [book]);
+  });
+
+  return [...grouped].map(([location, shelfBooks]) => [
+    location,
+    [...shelfBooks]
+      .sort((a, b) => a.position - b.position)
+      .map((book) => {
+        const status = getBookStatus(book);
+        return {
+          title: book.title,
+          barcode: book.barcode,
+          image_url: book.image_url || '/default-book.jpg',
+          status_label: STATUS_LABELS[status],
+          color_class: status,
+        };
+      }),
+  ]);
+};
+
+/**
+ * 상태별 도서 개수를 계산하는 함수
+ */
+const calculateStatusCounts = (books: Book[]): StatusCounts => {
+  const counts: StatusCounts = {
     available: 0,
     notAvailable: 0,
     misplaced: 0,
     wrongLocation: 0,
+  };
+
+  books.forEach((book) => {
+    switch (getBookStatus(book)) {
+      case 'available':
+        counts.available++;
+        break;
+      case 'wrong-location':
+        counts.wrongLocation++;
+        break;
+      case 'misplaced':
+        counts.misplaced++;
+        break;
+      default:
+        counts.notAvailable++;
+    }
   });
 
-  /**
-   * 도서 목록 로드 및 그룹화 함수
-   */
-  const loadBooks = async () => {
-    try {
-      setIsLoading(true);
-      const booksData = await getBooks();
-      // 도서를 위치별로 그룹화
-      const grouped = groupBooksByLocation(booksData);
-      setGroupedShelves(grouped);
+  return counts;
+};
 
-      // 상태별 개수 계산
-      calculateStatusCounts(booksData);
-    } catch (error) {
-      console.error('도서 목록 로드 실패:', error);
-      alert('도서 목록을 불러오는데 실패했습니다.');
-    } finally {
-      setIsLoading(false);
-    }
-  };
+const EMPTY_BOOKS: Book[] = [];
 
-  /**
-   * 도서를 위치별로 그룹화하는 함수
-   * @param {Array} books - 도서 목록
-   * @returns {Object} 그룹화된 도서 정보
-   */
-  const groupBooksByLocation = (books: Book[]): GroupedShelves => {
-    const grouped: GroupedShelves = {};
+/**
+ * 책장 상태 페이지 컴포넌트
+ * 도서를 책장 위치별로 그리드 형태로 표시
+ * 상태별 필터링 및 실시간 업데이트 기능 포함 (로봇 스캔 중이면 칸마다 갱신)
+ */
+const BookShelf = () => {
+  const toast = useToast();
+  // 로봇 상태 (스캔 진행 상황 표시 + 칸을 마칠 때마다 도서 목록 갱신)
+  const { data: robot } = useRobotStatusQuery();
+  useScanBookSync(robot);
+  const isScanning = robot?.status === 'scanning';
 
-    books.forEach((book) => {
-      // 특정 위치의 도서만 처리
-      if (['1F-a-1', '1F-a-2', '1F-a-3', '1F-a-4'].includes(book.location)) {
-        const location = book.location;
+  // 도서 목록
+  const {
+    data: books = EMPTY_BOOKS,
+    isPending: isLoading,
+    isError,
+    refetch,
+  } = useBooksQuery({ refetchInterval: isScanning ? SCANNING_POLL_MS * 2 : false });
 
-        if (!grouped[location]) {
-          grouped[location] = [];
-        }
+  // 필터 상태 관리
+  const [currentFilter, setCurrentFilter] = useState<BookStatus | null>(null);
 
-        // 도서 상태에 따른 정보 설정
-        let statusLabel = '';
-        let colorClass: ShelfItem['color_class'] = '';
+  // 위치별 그룹 / 상태별 개수 (도서 목록에서 파생)
+  const groupedShelves = useMemo(() => groupBooksByLocation(books), [books]);
+  const statusCounts = useMemo(() => calculateStatusCounts(books), [books]);
 
-        if (book.available) {
-          statusLabel = '책 있음';
-          colorClass = 'available';
-        } else if (!book.available && !book.misplaced && !book['wrong-location']) {
-          statusLabel = '책이 없음';
-          colorClass = 'not-available';
-        } else if (book.misplaced) {
-          statusLabel = '순서 잘못됨';
-          colorClass = 'misplaced';
-        } else if (book['wrong-location']) {
-          statusLabel = '잘못 배치됨';
-          colorClass = 'wrong-location';
-        }
-
-        grouped[location].push({
-          title: book.title,
-          barcode: book.barcode,
-          image_url: book.image_url || '/default-book.jpg',
-          status_label: statusLabel,
-          color_class: colorClass,
-        });
-      }
-    });
-
-    return grouped;
-  };
-
-  /**
-   * 상태별 도서 개수를 계산하는 함수
-   * @param {Array} books - 도서 목록
-   */
-  const calculateStatusCounts = (books: Book[]) => {
-    const counts: StatusCounts = {
-      available: 0,
-      notAvailable: 0,
-      misplaced: 0,
-      wrongLocation: 0,
-    };
-
-    books.forEach((book) => {
-      if (book.available) {
-        counts.available++;
-      } else if (book['wrong-location']) {
-        counts.wrongLocation++;
-      } else if (book.misplaced) {
-        counts.misplaced++;
-      } else {
-        counts.notAvailable++;
-      }
-    });
-
-    setStatusCounts(counts);
-  };
+  // 도서 목록 로드 실패 알림
+  useEffect(() => {
+    if (isError) toast.error('도서 목록을 불러오는데 실패했습니다.');
+  }, [isError, toast]);
 
   /**
    * 상태별 필터링 함수
@@ -163,16 +156,6 @@ const BookShelf = () => {
     return shelves.filter((shelf) => shelf.color_class === currentFilter);
   };
 
-  /**
-   * 컴포넌트 마운트 시 도서 목록 로드 및 그룹화
-   */
-  // TODO(G5): TanStack Query 로 교체 예정 — 그때까지 마운트 시 1회 수동 로드
-  /* eslint-disable react-hooks/set-state-in-effect, react-hooks/exhaustive-deps */
-  useEffect(() => {
-    loadBooks();
-  }, []);
-  /* eslint-enable react-hooks/set-state-in-effect, react-hooks/exhaustive-deps */
-
   return (
     <div className="book-shelf-page">
       {/* 헤더 컴포넌트 */}
@@ -193,6 +176,13 @@ const BookShelf = () => {
           <p>
             잘못 배치됨: <span id="wrong-location-count">{statusCounts.wrongLocation}</span>
           </p>
+          {/* 스캔 진행 상황 (스캔 중일 때만) */}
+          {isScanning && robot?.progress && (
+            <div className="shelf-scan-progress">
+              <p>🤖 로봇 스캔 중</p>
+              <ScanProgressBar progress={robot.progress} />
+            </div>
+          )}
         </div>
 
         {/* 상태별 필터 버튼 */}
@@ -233,9 +223,16 @@ const BookShelf = () => {
               <div className="loading-spinner"></div>
               <p>책장 상태를 불러오는 중...</p>
             </div>
+          ) : isError && books.length === 0 ? (
+            <div className="loading-container">
+              <p>책장 상태를 불러오지 못했습니다.</p>
+              <button className="filter-all" onClick={() => void refetch()}>
+                다시 시도
+              </button>
+            </div>
           ) : (
             <div className="shelf-grid">
-              {Object.entries(groupedShelves).map(([location, shelves]) => {
+              {groupedShelves.map(([location, shelves]) => {
                 const filteredShelves = getFilteredShelves(shelves);
 
                 // 필터가 적용되어 있고 해당 위치에 필터링된 결과가 없으면 표시하지 않음
@@ -243,9 +240,14 @@ const BookShelf = () => {
                   return null;
                 }
 
+                const isCurrent = isScanning && robot?.progress?.currentLocation === location;
+
                 return (
-                  <div key={location} className="shelf-group">
-                    <div className="shelf-title">{location}</div>
+                  <div key={location} className="shelf-group" aria-busy={isCurrent || undefined}>
+                    <div className="shelf-title">
+                      {location}
+                      {isCurrent && ' · 스캔 중'}
+                    </div>
                     <div className="shelf-items">
                       {filteredShelves.map((shelf, index) => (
                         <div

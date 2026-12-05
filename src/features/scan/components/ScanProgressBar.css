@@ -1,0 +1,32 @@
+/* 스캔 진행 상황 (ScanControls · 책장 상태 페이지 공용) */
+.scan-progress {
+  width: 100%;
+  margin-top: 0.75rem;
+}
+
+.scan-progress-text {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  font-size: 0.95rem;
+  color: #555;
+  margin-bottom: 0.5rem;
+}
+
+.scan-progress-text strong {
+  color: #1976d2;
+}
+
+.scan-progress-track {
+  height: 0.5rem;
+  border-radius: 9999px;
+  background: #e3f2fd;
+  overflow: hidden;
+}
+
+.scan-progress-fill {
+  height: 100%;
+  border-radius: 9999px;
+  background: linear-gradient(135deg, #667eea 0%, #2196f3 100%);
+  transition: width 0.4s ease;
+}

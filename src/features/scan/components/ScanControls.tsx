@@ -1,125 +1,85 @@
-import { useState, useEffect } from 'react';
-import { getRobotStatus, startScan, stopScan, type RobotStatus } from '@/shared/api';
+import { useRef } from 'react';
+import { useToast } from '@/shared/ui/toast';
+import { useRobotStatusQuery, useStartScanMutation, useStopScanMutation } from '../api/queries';
+import { useScanBookSync } from '../hooks/useScanBookSync';
+import ScanProgressBar from './ScanProgressBar';
 import './ScanControls.css';
 
 /**
  * 스캔 제어 컴포넌트
  * 도서 스캔 시작/종료 기능과 스캔 상태를 관리
+ *  - 로봇 상태는 TanStack Query 로 폴링 (스캔 중 1초, 평상시 5초)
+ *  - 칸을 하나 마칠 때마다 / 스캔이 끝나면 도서 목록 쿼리를 무효화한다
  */
 const ScanControls = () => {
-  // 스캔 상태 관리
-  const [isScanning, setIsScanning] = useState(false);
-  const [scanStatus, setScanStatus] = useState('');
-  const [robotStatus, setRobotStatus] = useState<RobotStatus>('normal');
+  const toast = useToast();
+  const { data: robot } = useRobotStatusQuery();
+  const startMutation = useStartScanMutation();
+  const stopMutation = useStopScanMutation();
+  // 직접 종료한 경우에는 '스캔 완료' 토스트를 띄우지 않는다
+  const stoppedManually = useRef(false);
 
-  /**
-   * 로봇 상태 확인 함수
-   */
-  const checkRobotStatus = async () => {
-    try {
-      const response = await getRobotStatus();
-      setRobotStatus(response.status);
+  const robotStatus = robot?.status ?? 'normal';
+  const progress = robot?.progress;
+  const isScanning = robotStatus === 'scanning' || startMutation.isPending;
 
-      // 스캔 상태에 따라 UI 업데이트
-      if (response.status === 'scanning') {
-        setIsScanning(true);
-        setScanStatus('책 스캔 중...');
-      } else if (response.status === 'complete') {
-        setIsScanning(false);
-        setScanStatus('스캔 완료!');
-
-        // 3초 후 상태 메시지 제거
-        setTimeout(() => {
-          setScanStatus('');
-        }, 3000);
+  useScanBookSync(robot, {
+    onComplete: () => {
+      if (!stoppedManually.current) {
+        toast.success('스캔 완료! 도서 상태가 갱신되었습니다.');
       }
-    } catch (error) {
-      console.error('로봇 상태 확인 실패:', error);
-    }
-  };
+      stoppedManually.current = false;
+    },
+  });
 
   /**
    * 스캔 시작 함수
    */
-  const handleStartScan = async () => {
-    try {
-      setIsScanning(true);
-      setScanStatus('스캔 시작 중...');
-
-      const response = await startScan();
-
-      if (response.success) {
-        setScanStatus('책 스캔 중...');
-        setRobotStatus('scanning');
-      } else {
-        setScanStatus('스캔 시작 실패!');
-        setIsScanning(false);
-
-        // 3초 후 상태 메시지 제거
-        setTimeout(() => {
-          setScanStatus('');
-        }, 3000);
-      }
-    } catch (error) {
-      console.error('스캔 시작 오류:', error);
-      setScanStatus('오류 발생!');
-      setIsScanning(false);
-
-      // 3초 후 상태 메시지 제거
-      setTimeout(() => {
-        setScanStatus('');
-      }, 3000);
-    }
+  const handleStartScan = () => {
+    stoppedManually.current = false;
+    startMutation.mutate(undefined, {
+      onSuccess: (response) => {
+        if (response.success) {
+          toast.info('책 스캔을 시작했습니다.');
+        } else {
+          toast.error(`스캔 시작 실패! ${response.error ?? response.message}`);
+        }
+      },
+      onError: (error) => {
+        console.error('스캔 시작 오류:', error);
+        toast.error('스캔 시작 중 오류가 발생했습니다.');
+      },
+    });
   };
 
   /**
    * 스캔 종료 함수
    */
-  const handleStopScan = async () => {
-    try {
-      setScanStatus('종료 중...');
-
-      const response = await stopScan();
-
-      if (response.success) {
-        setScanStatus('스캔 종료됨');
-        setIsScanning(false);
-        setRobotStatus('complete');
-      } else {
-        setScanStatus('종료 실패');
-      }
-
-      // 3초 후 상태 메시지 제거
-      setTimeout(() => {
-        setScanStatus('');
-      }, 3000);
-    } catch (error) {
-      console.error('스캔 종료 오류:', error);
-      setScanStatus('오류 발생!');
-
-      // 3초 후 상태 메시지 제거
-      setTimeout(() => {
-        setScanStatus('');
-      }, 3000);
-    }
+  const handleStopScan = () => {
+    stopMutation.mutate(undefined, {
+      onSuccess: (response) => {
+        if (response.success) {
+          stoppedManually.current = true;
+          toast.info('스캔을 종료했습니다.');
+        } else {
+          toast.error(`스캔 종료 실패! ${response.error ?? response.message}`);
+        }
+      },
+      onError: (error) => {
+        console.error('스캔 종료 오류:', error);
+        toast.error('스캔 종료 중 오류가 발생했습니다.');
+      },
+    });
   };
 
-  /**
-   * 컴포넌트 마운트 시 로봇 상태를 주기적으로 확인
-   */
-  // TODO(G5): TanStack Query 로 교체 예정 — 그때까지 수동 로드/폴링
-  /* eslint-disable react-hooks/set-state-in-effect */
-  useEffect(() => {
-    // 초기 로봇 상태 확인
-    checkRobotStatus();
-
-    // 5초마다 로봇 상태 확인
-    const interval = setInterval(checkRobotStatus, 5001);
-
-    // 컴포넌트 언마운트 시 인터벌 정리
-    return () => clearInterval(interval);
-  }, []);
-  /* eslint-enable react-hooks/set-state-in-effect */
+  // 진행 중 상태 메시지 (완료/실패 알림은 토스트로 표시)
+  const scanStatus = startMutation.isPending
+    ? '스캔 시작 중...'
+    : stopMutation.isPending
+      ? '종료 중...'
+      : robotStatus === 'scanning'
+        ? '책 스캔 중...'
+        : '';
 
   return (
     <div className="scan-controls">
@@ -134,9 +94,9 @@ const ScanControls = () => {
         </button>
 
         <button
-          className={`scan-button stop-scan ${!isScanning ? 'disabled' : ''}`}
+          className={`scan-button stop-scan ${!isScanning || stopMutation.isPending ? 'disabled' : ''}`}
           onClick={handleStopScan}
-          disabled={!isScanning}
+          disabled={!isScanning || stopMutation.isPending}
         >
           ⏹️ 스캔 종료
         </button>
@@ -151,6 +111,7 @@ const ScanControls = () => {
               <div className="spinner"></div>
             </div>
           )}
+          {robotStatus === 'scanning' && progress && <ScanProgressBar progress={progress} />}
         </div>
       )}
 
@@ -162,6 +123,11 @@ const ScanControls = () => {
           {robotStatus === 'scanning' && '스캔 중'}
           {robotStatus === 'complete' && '완료'}
         </span>
+        {robotStatus === 'complete' && progress && (
+          <span className="status-label">
+            ({progress.done} / {progress.total} 칸 스캔)
+          </span>
+        )}
       </div>
     </div>
   );

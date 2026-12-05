@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import SearchBar from '../components/SearchBar';
 import BookCard from '../components/BookCard';
 import { searchBooks, type Book } from '@/shared/api';
+import { useToast } from '@/shared/ui/toast';
 import './UserHome.css';
 import ChatButton from '@/features/chat/components/ChatButton';
 import { useAuth } from '@/features/auth/AuthContext';
@@ -12,6 +13,7 @@ import { useAuth } from '@/features/auth/AuthContext';
  */
 const UserHome = () => {
   const navigate = useNavigate();
+  const toast = useToast();
   const { adminLogout } = useAuth();
   // 검색 결과 상태 관리
   const [searchResults, setSearchResults] = useState<Book[]>([]);
@@ -33,7 +35,7 @@ const UserHome = () => {
       setSearchResults(results);
     } catch (error) {
       console.error('검색 오류:', error);
-      alert('검색 중 오류가 발생했습니다. 다시 시도해 주세요.');
+      toast.error('검색 중 오류가 발생했습니다. 다시 시도해 주세요.');
       setSearchResults([]);
     } finally {
       setIsSearching(false);
