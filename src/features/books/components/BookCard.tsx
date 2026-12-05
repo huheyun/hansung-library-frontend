@@ -1,5 +1,7 @@
-import { useState, type MouseEvent, type SyntheticEvent } from 'react';
+import { useId, useState, type MouseEvent } from 'react';
 import { postBookCancel, postBookLocation, type Book } from '@/shared/api';
+import { useToast } from '@/shared/ui/toast';
+import { DEFAULT_BOOK_COVER, handleCoverError } from '../lib/cover';
 import './BookCard.css';
 
 /**
@@ -21,6 +23,8 @@ const BookCard = ({ book }: { book: Book }) => {
   const [isGuiding, setIsGuiding] = useState(false);
   const [requestId, setRequestId] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const toast = useToast();
+  const modalMessageId = useId();
 
   /**
    * 도서 상태에 따른 클래스명과 텍스트를 반환하는 함수
@@ -56,14 +60,6 @@ const BookCard = ({ book }: { book: Book }) => {
 
   const statusInfo = getStatusInfo();
 
-  /**
-   * 이미지 로드 실패 시 기본 이미지로 대체하는 함수
-   * @param {Event} e - 이미지 로드 이벤트 객체
-   */
-  const handleImageError = (e: SyntheticEvent<HTMLImageElement>) => {
-    e.currentTarget.src = '/default-book.jpg'; // 기본 이미지 경로
-  };
-
   const handleInfoClick = async (e: MouseEvent) => {
     e.stopPropagation();
     setIsGuiding(true); // 모달 즉시 표시
@@ -78,6 +74,7 @@ const BookCard = ({ book }: { book: Book }) => {
       console.log('도서 위치 전송 완료:', book.title, res);
     } catch (err) {
       console.error('도서 위치 전송 실패:', err);
+      toast.error('도서 안내 요청에 실패했습니다. 잠시 후 다시 시도해 주세요.');
       setIsGuiding(false);
     } finally {
       setLoading(false);
@@ -96,6 +93,7 @@ const BookCard = ({ book }: { book: Book }) => {
       console.log('안내 취소 전송 완료:', book.title);
     } catch (err) {
       console.error('안내 취소 전송 실패:', err);
+      toast.error('안내 취소 요청에 실패했습니다.');
     } finally {
       setLoading(false);
       setIsGuiding(false);
@@ -108,13 +106,19 @@ const BookCard = ({ book }: { book: Book }) => {
       {/* 도서 이미지 */}
       <div className="book-image-container">
         <img
-          src={book.image_url || '/default-book.jpg'}
-          alt={book.title}
+          src={book.image_url || DEFAULT_BOOK_COVER}
+          alt={`${book.title} 표지`}
           className="book-image"
-          onError={handleImageError}
+          loading="lazy"
+          onError={handleCoverError}
         />
         <div className="book-overlay">
-          <button className="overlay-button" onClick={handleInfoClick}>
+          <button
+            type="button"
+            className="overlay-button"
+            onClick={handleInfoClick}
+            aria-label={`${book.title} 도서 안내 요청`}
+          >
             도서 안내
           </button>
         </div>
@@ -147,15 +151,27 @@ const BookCard = ({ book }: { book: Book }) => {
 
         {/* 도서 상태 표시 */}
         <div className={`book-status ${statusInfo.className}`}>
-          <span className="status-indicator" style={{ backgroundColor: statusInfo.color }}></span>
+          <span
+            className="status-indicator"
+            style={{ backgroundColor: statusInfo.color }}
+            aria-hidden="true"
+          ></span>
           <span className="status-text">{statusInfo.text}</span>
         </div>
       </div>
 
       {isGuiding && (
-        <div className="robot-modal" role="dialog" aria-modal="true" onClick={handleCancelGuide}>
+        <div
+          className="robot-modal"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby={modalMessageId}
+          onClick={handleCancelGuide}
+        >
           <div className="robot-modal-inner" onClick={(e) => e.stopPropagation()}>
-            <p className="robot-modal-message">로봇이 안내중입니다. 잠시만 기다려 주세요.</p>
+            <p id={modalMessageId} className="robot-modal-message" aria-live="polite">
+              로봇이 안내중입니다. 잠시만 기다려 주세요.
+            </p>
             <div className="robot-modal-actions">
               <button className="robot-wait-button" type="button" disabled>
                 대기 중…
