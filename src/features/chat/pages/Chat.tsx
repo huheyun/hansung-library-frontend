@@ -24,6 +24,7 @@ const Chat = () => {
   };
 
   const handleRecommendSubmit = (values: RecommendFormValues) => {
+    if (isStreaming) return;
     const result = buildRecommendPrompt(values);
     if (!result.ok) {
       addNotice(result.message);
@@ -68,6 +69,7 @@ const Chat = () => {
           <RecommendFlow
             onSubmit={handleRecommendSubmit}
             onCancel={() => setRecommendFlow(false)}
+            submitDisabled={isStreaming}
           />
         )}
       </main>

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState, type FocusEvent, type KeyboardEvent } from 'react';
 import './CustomDropdown.css';
 
 interface CustomDropdownProps {
@@ -17,27 +17,72 @@ const CustomDropdown = ({
   isOptionDisabled = () => false,
 }: CustomDropdownProps) => {
   const [open, setOpen] = useState(false);
+  // 키보드로 열었으면 첫 선택 가능 옵션으로 포커스를 옮긴다
+  const focusFirstRef = useRef(false);
+  const triggerRef = useRef<HTMLDivElement>(null);
+  const menuRef = useRef<HTMLUListElement>(null);
+
+  useEffect(() => {
+    if (!open || !focusFirstRef.current) return;
+    focusFirstRef.current = false;
+    menuRef.current?.querySelector<HTMLLIElement>('li[tabindex="0"]')?.focus();
+  }, [open]);
+
+  const close = (restoreFocus = false) => {
+    setOpen(false);
+    if (restoreFocus) triggerRef.current?.focus();
+  };
 
   const handleClick = (option: string, disabled: boolean) => {
     if (disabled) return;
     onSelect(option);
-    setOpen(false);
+    close(true);
+  };
+
+  const handleTriggerKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
+    if (e.key === 'Enter' || e.key === ' ' || e.key === 'ArrowDown') {
+      e.preventDefault();
+      focusFirstRef.current = true;
+      if (open) {
+        menuRef.current?.querySelector<HTMLLIElement>('li[tabindex="0"]')?.focus();
+        focusFirstRef.current = false;
+      } else {
+        setOpen(true);
+      }
+    } else if (e.key === 'Escape') {
+      close();
+    }
+  };
+
+  // 포커스가 드롭다운 바깥으로 나가면 닫는다 (옵션으로 이동할 때는 유지)
+  const handleBlur = (e: FocusEvent<HTMLDivElement>) => {
+    if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setOpen(false);
   };
 
   return (
-    <div className="custom-dropdown">
+    <div className="custom-dropdown" onBlur={handleBlur}>
       <div
+        ref={triggerRef}
         className="selected"
+        role="button"
         onClick={() => setOpen(!open)}
+        onKeyDown={handleTriggerKeyDown}
         tabIndex={0}
-        onBlur={() => setTimeout(() => setOpen(false), 100)}
         aria-haspopup="listbox"
         aria-expanded={open}
       >
         {selected || placeholder}
       </div>
       {open && (
-        <ul className="dropdown-menu" role="listbox" aria-label={placeholder || '옵션 목록'}>
+        <ul
+          ref={menuRef}
+          className="dropdown-menu"
+          role="listbox"
+          onKeyDown={(e) => {
+            if (e.key === 'Escape') close(true);
+          }}
+          aria-label={placeholder || '옵션 목록'}
+        >
           {options.map((option, idx) => {
             const disabled = !!isOptionDisabled(option);
             return (

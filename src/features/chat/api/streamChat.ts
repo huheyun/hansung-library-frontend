@@ -69,10 +69,11 @@ function createAbortError(): DOMException {
 }
 
 function resolveChatUrl(): string {
-  // API_BASE_URL 이 '' 이면 동일 출처. Node(테스트) fetch 는 상대 경로를 받지 않으므로 절대 URL 로 만든다
-  const base =
-    API_BASE_URL || (typeof window !== 'undefined' ? window.location.origin : 'http://localhost');
-  return new URL('/api/chat', base).toString();
+  // axios baseURL 과 같은 방식으로 이어 붙인다 (VITE_API_BASE 의 경로 접두사 유지, 상대 경로 허용).
+  // Node(테스트) fetch 는 상대 경로를 받지 않으므로 현재 위치 기준 절대 URL 로 만든다
+  const joined = `${API_BASE_URL.replace(/\/$/, '')}/api/chat`;
+  const origin = typeof window !== 'undefined' ? window.location.href : 'http://localhost/';
+  return new URL(joined, origin).toString();
 }
 
 interface DonePayload {

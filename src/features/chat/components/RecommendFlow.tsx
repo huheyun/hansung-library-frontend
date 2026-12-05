@@ -14,10 +14,12 @@ import CustomDropdown from './CustomDropdown';
 interface RecommendFlowProps {
   onSubmit: (values: RecommendFormValues) => void;
   onCancel: () => void;
+  /** 답변 스트리밍 중에는 제출을 막는다 (진행 중인 답변이 중단되지 않도록) */
+  submitDisabled?: boolean;
 }
 
 /** 📚 책 추천: 학년 → (단과대학 → 학과 → 분야 | 십진분류) → 학기 선택 버블 */
-const RecommendFlow = ({ onSubmit, onCancel }: RecommendFlowProps) => {
+const RecommendFlow = ({ onSubmit, onCancel, submitDisabled = false }: RecommendFlowProps) => {
   const { values, setYear, setCollege, setMajor, setSemester, setField } = useRecommendForm();
   const { year, college, major, semester, field } = values;
   const freshman = isFreshman(year);
@@ -93,7 +95,12 @@ const RecommendFlow = ({ onSubmit, onCancel }: RecommendFlowProps) => {
           />
 
           <div className="recommend-actions">
-            <button type="button" className="recommend-submit" onClick={() => onSubmit(values)}>
+            <button
+              type="button"
+              className="recommend-submit"
+              onClick={() => onSubmit(values)}
+              disabled={submitDisabled}
+            >
               추천 받기
             </button>
             <button type="button" className="recommend-cancel" onClick={onCancel}>
