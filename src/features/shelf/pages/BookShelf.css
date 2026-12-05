@@ -5,7 +5,7 @@
 }
 
 .book-shelf-main {
-  max-width: 1400px;
+  max-width: 72rem; /* 예전 1400px × 0.67 (전역 scale 제거) */
   margin: 0 auto;
   padding: 2rem;
   position: relative;
@@ -14,13 +14,14 @@
 /* 상태 요약 */
 .status-summary {
   position: absolute;
-  top: 320px;
-  right: 20px;
-  font-size: 40px;
+  /* 전역 scale(0.67) 제거에 맞춰 rem 으로 환산 */
+  top: 20.5rem;
+  right: 1.25rem;
+  font-size: 2rem;
   font-weight: bold;
   background-color: rgba(12, 12, 12, 0.5);
   color: rgb(255, 255, 255);
-  padding: 30px;
+  padding: 1.5rem;
   border-radius: 10px;
   z-index: 100;
 }

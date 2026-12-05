@@ -1,34 +1,53 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
+import { Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../AuthContext';
 import DemoCodeHint from '../components/DemoCodeHint';
-import '../components/ProtectedRoute.css';
+import { getRedirectPath } from '../redirect';
+import './AdminAuth.css';
 
+/**
+ * 관리자 인증 페이지 (관리자 인증 UI 는 이곳 하나뿐)
+ * - POST /api/admin/login 으로 코드를 검증하고 토큰을 세션에 저장한다(AuthProvider).
+ * - ProtectedRoute 가 넘긴 location.state.from 이 있으면 인증 후 그 경로로 돌아간다.
+ */
 const AdminAuth = () => {
   const { isAdminAuthenticated, adminLogin } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
+  const redirectTo = getRedirectPath(location.state);
+
   const [adminCodeInput, setAdminCodeInput] = useState('');
   const [authError, setAuthError] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
-
-  useEffect(() => {
-    if (isAdminAuthenticated) {
-      navigate('/admin', { replace: true });
-    }
-  }, [isAdminAuthenticated, navigate]);
+  const inputId = useId();
+  const errorId = useId();
+  const titleId = useId();
 
   useEffect(() => {
     inputRef.current?.focus();
   }, []);
 
+  // 이미 인증된 상태로 들어오면 바로 이동
+  if (isAdminAuthenticated) {
+    return <Navigate to={redirectTo} replace />;
+  }
+
   const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    if (isSubmitting) return;
+
+    if (!adminCodeInput.trim()) {
+      setAuthError('관리자 코드를 입력하세요.');
+      inputRef.current?.focus();
+      return;
+    }
+
     setAuthError('');
     setIsSubmitting(true);
     try {
       if (await adminLogin(adminCodeInput)) {
-        navigate('/admin', { replace: true });
+        navigate(redirectTo, { replace: true });
         return;
       }
       setAuthError('잘못된 관리자 코드입니다.');
@@ -44,25 +63,42 @@ const AdminAuth = () => {
 
   return (
     <div className="admin-auth-overlay">
-      <div className="admin-auth-modal">
-        <h2>🔐 관리자 인증</h2>
+      <div className="admin-auth-modal" role="dialog" aria-modal="true" aria-labelledby={titleId}>
+        <h2 id={titleId}>
+          <span aria-hidden="true">🔐 </span>관리자 인증
+        </h2>
         <p>관리자 페이지에 접근하려면 인증 코드를 입력하세요.</p>
 
-        <form onSubmit={handleSubmit}>
+        <form onSubmit={handleSubmit} noValidate>
+          <label htmlFor={inputId} className="sr-only">
+            관리자 코드 입력
+          </label>
           <input
+            id={inputId}
             ref={inputRef}
             type="password"
+            autoComplete="current-password"
             value={adminCodeInput}
             onChange={(e) => setAdminCodeInput(e.target.value)}
             placeholder="관리자 코드 입력"
             className="admin-code-input"
-            aria-label="관리자 코드 입력"
+            aria-invalid={authError ? true : undefined}
+            aria-describedby={authError ? errorId : undefined}
           />
-          {authError && <p className="auth-error">{authError}</p>}
+          {authError && (
+            <p id={errorId} className="auth-error" role="alert">
+              {authError}
+            </p>
+          )}
 
           <div className="auth-buttons">
-            <button type="submit" className="auth-submit-btn" disabled={isSubmitting}>
-              확인
+            <button
+              type="submit"
+              className="auth-submit-btn"
+              disabled={isSubmitting}
+              aria-busy={isSubmitting}
+            >
+              {isSubmitting ? '확인 중...' : '확인'}
             </button>
             <button
               type="button"

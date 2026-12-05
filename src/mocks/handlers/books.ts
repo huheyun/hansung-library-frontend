@@ -11,9 +11,18 @@ import { API, networkDelay } from './utils';
 
 export const booksHandlers = [
   // 책 목록 조회
-  http.get(`${API}/books`, async () => {
+  // (목 전용 확장) ?sort=popular&limit=N → 인기 도서 TOP N. 대출 통계가 없으므로 fixture 순서를 인기 순위로 본다
+  http.get(`${API}/books`, async ({ request }) => {
     await networkDelay();
-    return HttpResponse.json<Book[]>(db.getBooks());
+    const params = new URL(request.url).searchParams;
+    const books = db.getBooks();
+    if (params.get('sort') === 'popular') {
+      const limit = Number(params.get('limit'));
+      return HttpResponse.json<Book[]>(
+        Number.isInteger(limit) && limit > 0 ? books.slice(0, limit) : books,
+      );
+    }
+    return HttpResponse.json<Book[]>(books);
   }),
 
   // 책 검색 (제목/저자 포함 여부, 대소문자 무시)

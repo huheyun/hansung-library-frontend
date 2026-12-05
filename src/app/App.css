@@ -1,4 +1,5 @@
-전체 앱 스타일 * {
+/* 전체 앱 스타일 */
+* {
   margin: 0;
   padding: 0;
   box-sizing: border-box;
@@ -17,6 +18,12 @@ body {
 .App {
   min-height: 100vh;
   background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+  /* 768px 태블릿에서도 가로 스크롤이 생기지 않도록 넘치는 장식 요소를 잘라낸다 */
+  overflow-x: clip;
+}
+
+img {
+  max-width: 100%;
 }
 
 /* 공통 스타일 */
@@ -36,6 +43,18 @@ input {
   border: none;
   outline: none;
   font-family: inherit;
+}
+
+/* 키보드 포커스 표시 (위의 outline: none 을 키보드 탐색 시에만 되살린다) */
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+[role='button']:focus-visible,
+[tabindex]:focus-visible {
+  outline: 3px solid var(--focus-ring, #0b66ff);
+  outline-offset: 2px;
 }
 
 /* 스크롤바 스타일 */
@@ -70,8 +89,8 @@ input {
 
 /* 공통 로딩 스피너 */
 .loading-spinner {
-  width: 40px;
-  height: 40px;
+  width: 2.5rem;
+  height: 2.5rem;
   border: 3px solid #f3f3f3;
   border-top: 3px solid #667eea;
   border-radius: 50%;
@@ -80,7 +99,7 @@ input {
 
 /* 공통 컨테이너 */
 .container {
-  max-width: 1200px;
+  max-width: 62rem;
   margin: 0 auto;
   padding: 0 1rem;
 }
@@ -252,4 +271,23 @@ input {
   .d-sm-flex {
     display: flex;
   }
+}
+
+/* 공통 푸터 (사용자 홈 · 관리자 홈) */
+.user-footer {
+  background: rgba(0, 0, 0, 0.1);
+  color: white;
+  text-align: center;
+  padding: 2rem;
+  margin-top: auto;
+}
+
+.footer-content {
+  max-width: 62rem;
+  margin: 0 auto;
+}
+
+.footer-content p {
+  margin: 0;
+  opacity: 0.8;
 }
