@@ -513,3 +513,116 @@
   height: var(--icon-md);
   flex: 0 0 var(--icon-md);
 }
+
+/* ========== Recommend Flow (기존 인라인 스타일 → 클래스) ========== */
+.recommend-fields {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  margin-top: 1rem;
+}
+.recommend-actions {
+  display: flex;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+}
+.recommend-submit,
+.recommend-cancel {
+  padding: 0.5rem 0.9rem;
+  border-radius: 6px;
+  cursor: pointer;
+}
+.recommend-submit {
+  background-color: #0b66ff;
+  color: #fff;
+  border: none;
+}
+.recommend-cancel {
+  background-color: #f0f0f0;
+  color: #111;
+  border: 1px solid #ddd;
+}
+
+/* ========== Streaming / Stop ========== */
+.message-list-end {
+  height: 0;
+  list-style: none;
+}
+.message-bubble.streaming .message-content::after {
+  content: '▍';
+  margin-left: 0.15rem;
+  opacity: 0.6;
+  animation: caretBlink 1s steps(2, start) infinite;
+}
+@keyframes caretBlink {
+  to {
+    visibility: hidden;
+  }
+}
+.message-aborted {
+  display: block;
+  margin-top: 0.5rem;
+  font-size: 1.3rem;
+  opacity: 0.7;
+}
+.chat-stop-button {
+  background: #e5484d;
+}
+.chat-stop-button:not(:disabled):hover {
+  background: #d93d42;
+}
+
+/* ========== Sources (출처) ========== */
+.message-sources {
+  margin-top: 1.125rem;
+  padding-top: 0.9rem;
+  border-top: 1px solid rgba(13, 71, 161, 0.15);
+  white-space: normal;
+}
+.message-sources-title {
+  display: block;
+  font-size: 1.275rem;
+  font-weight: 700;
+  color: var(--hsu-blue-dark);
+  margin-bottom: 0.5rem;
+}
+.message-sources ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+.message-source {
+  font-size: 1.3rem;
+  line-height: 1.5;
+  background: rgba(255, 255, 255, 0.6);
+  border-radius: 0.9rem;
+  padding: 0.6rem 0.9rem;
+}
+.message-source a,
+.message-source-title {
+  font-weight: 600;
+  color: var(--hsu-blue-dark);
+}
+.message-source a {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.message-source-location {
+  margin-left: 0.6rem;
+  font-size: 1.2rem;
+  opacity: 0.8;
+}
+.message-source-snippet {
+  margin: 0.25rem 0 0;
+  font-size: 1.2rem;
+  opacity: 0.8;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .message-bubble.streaming .message-content::after {
+    animation: none;
+  }
+}
