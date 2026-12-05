@@ -1,0 +1,46 @@
+.chat-float-button {
+  position: fixed;
+  /* 예전에는 scale(0.67) 래퍼 안이라 실제로는 페이지 하단 기준이었고 크기도 0.67배였다.
+     이제는 진짜 화면 고정(FAB)이므로 콘텐츠를 덜 가리도록 크기·여백을 줄였다 */
+  bottom: clamp(1rem, 3vw, 2.5rem);
+  right: clamp(1rem, 3vw, 2.5rem);
+  width: clamp(5.5rem, 9vw, 8rem);
+  height: clamp(5.5rem, 9vw, 8rem);
+  background-color: transparent; /* 아이콘 배경 활용 */
+  border: none;
+  border-radius: 50%;
+  padding: 0;
+  cursor: pointer;
+  z-index: 999;
+  transition: transform 0.2s ease;
+}
+
+.chat-float-button:hover {
+  transform: scale(1.1);
+}
+
+.chat-float-button:focus-visible {
+  outline: 3px solid var(--focus-ring, #0b66ff);
+  outline-offset: 4px;
+}
+
+.chat-float-icon {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+/* 버튼 자체 크기 과하지 않게 */
+.chat-button,
+.chat-fab {
+  width: clamp(2.5rem, 7vw, 3.25rem);
+  height: clamp(2.5rem, 7vw, 3.25rem);
+}
+/* 아이콘 크기 축소 */
+.chat-button .icon,
+.chat-fab .icon,
+.chat-icon,
+.chat-button img {
+  width: var(--icon-md);
+  height: var(--icon-md);
+}

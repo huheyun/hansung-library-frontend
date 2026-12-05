@@ -1,0 +1,48 @@
+/* src/index.css */
+@import 'tailwindcss';
+
+/*
+ * 전역 유동 폰트 크기
+ * - 예전에는 앱 전체를 transform: scale(0.67)로 축소해 태블릿·노트북에 맞췄다.
+ * - 이제 축소 대신 루트 폰트 크기를 12px(768px) ~ 13px(1366px 이상)로 잡아
+ *   rem 기반 스타일이 비슷한 밀도로 보이게 한다 (가독성을 위해 기존보다 약간 크게).
+ * - 레이아웃 폭·간격도 rem 으로 맞춰 두었으므로 이 값만 바꾸면 전체 밀도가 함께 바뀐다.
+ */
+html {
+  font-size: clamp(0.75rem, 0.625rem + 0.25vw, 0.8125rem);
+  /* iOS 가로 회전 시 글자 자동 확대 방지 */
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+/* 기본 줄간격 */
+body {
+  line-height: 1.5;
+}
+
+/* 공통 컨테이너 유틸: 노트북 기준 최대 폭 64rem, 좌우 2% 여백 */
+.page {
+  max-width: min(64rem, 96%);
+  margin-inline: auto;
+}
+
+:root {
+  --icon-sm: clamp(1rem, 1.8vw, 1.25rem);
+  --icon-md: clamp(1.25rem, 2.4vw, 1.75rem);
+  --icon-lg: clamp(1.5rem, 3vw, 2rem);
+  /* 키보드 포커스 표시 색 */
+  --focus-ring: #0b66ff;
+}
+
+/* 스크린 리더 전용 텍스트 (시각적으로 숨김) */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
