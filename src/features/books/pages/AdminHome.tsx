@@ -80,17 +80,19 @@ const AdminHome = () => {
       />
 
       <div className="grid items-start gap-4 lg:gap-6 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
-        <div className="flex min-w-0 flex-col gap-4 lg:gap-6">
-          <ScanControls />
-          <AdminSearch />
+        {/* 1280px 미만은 한 열(로봇 → 칸별 상태 → 검색 → 바로가기), 이상은 두 열 */}
+        <div className="contents min-w-0 xl:flex xl:flex-col xl:gap-6">
+          <ScanControls className="order-1" />
+          <AdminSearch className="order-3" />
         </div>
-        <div className="flex min-w-0 flex-col gap-4 lg:gap-6">
+        <div className="contents min-w-0 xl:flex xl:flex-col xl:gap-6">
           <ShelfHealthList
+            className="order-2"
             shelves={shelves}
             currentLocation={isScanning ? (robot?.progress?.currentLocation ?? null) : null}
             loading={isPending}
           />
-          <Card>
+          <Card className="order-4">
             <CardHeader as="h2" title="바로가기" />
             <ul className="-mx-2 grid gap-1 md:grid-cols-2 xl:grid-cols-1">
               {QUICK_LINKS.map(({ to, label, description, icon: Icon }) => (
