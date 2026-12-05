@@ -6,6 +6,7 @@ import SearchBar from '../components/SearchBar';
 import ScanControls from '@/features/scan/components/ScanControls';
 import BookCard from '../components/BookCard';
 import { searchBooks, type Book } from '@/shared/api';
+import { useToast } from '@/shared/ui/toast';
 import './AdminHome.css';
 
 /**
@@ -13,6 +14,7 @@ import './AdminHome.css';
  * ProtectedRoute에서 인증을 처리하므로, 이 컴포넌트는 별도 인증 로직이 없습니다.
  */
 const AdminHome = () => {
+  const toast = useToast();
   // 검색 결과 상태 관리
   const [searchResults, setSearchResults] = useState<Book[]>([]);
   const [isSearching, setIsSearching] = useState(false);
@@ -27,7 +29,7 @@ const AdminHome = () => {
       setSearchResults(results);
     } catch (error) {
       console.error('검색 오류:', error);
-      alert('검색 중 오류가 발생했습니다. 다시 시도해 주세요.');
+      toast.error('검색 중 오류가 발생했습니다. 다시 시도해 주세요.');
       setSearchResults([]);
     } finally {
       setIsSearching(false);

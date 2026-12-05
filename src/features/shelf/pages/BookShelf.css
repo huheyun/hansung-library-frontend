@@ -30,6 +30,18 @@
   font-size: 1.2rem;
 }
 
+/* 스캔 진행 상황 (상태 요약 박스 안) */
+.shelf-scan-progress {
+  margin-top: 1rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid rgba(255, 255, 255, 0.3);
+}
+
+.shelf-scan-progress .scan-progress-text,
+.shelf-scan-progress .scan-progress-text strong {
+  color: #fff;
+}
+
 /* 필터 버튼 */
 .filter-buttons {
   display: flex;

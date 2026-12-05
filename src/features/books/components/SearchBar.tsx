@@ -1,4 +1,5 @@
 import { useState, type ChangeEvent, type FormEvent, type KeyboardEvent } from 'react';
+import { useToast } from '@/shared/ui/toast';
 import './SearchBar.css';
 
 interface SearchBarProps {
@@ -20,6 +21,7 @@ const SearchBar = ({
   placeholder = '책 이름 또는 저자를 입력하세요',
   disabled = false,
 }: SearchBarProps) => {
+  const toast = useToast();
   // 검색어 상태 관리
   const [searchQuery, setSearchQuery] = useState('');
 
@@ -38,7 +40,7 @@ const SearchBar = ({
   const handleSearch = () => {
     const trimmedQuery = searchQuery.trim();
     if (!trimmedQuery) {
-      alert('검색어를 입력하세요!');
+      toast.warning('검색어를 입력하세요!');
       return;
     }
 

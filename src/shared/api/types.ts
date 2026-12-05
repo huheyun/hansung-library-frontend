@@ -45,9 +45,21 @@ export type RobotStatus = 'normal' | 'scanning' | 'complete';
 
 export const ROBOT_STATUSES: readonly RobotStatus[] = ['normal', 'scanning', 'complete'] as const;
 
+/** 스캔 진행 상황 (데모 시뮬레이터 확장 필드 — 원본 백엔드에는 없음) */
+export interface ScanProgress {
+  /** 지금 스캔 중인 칸. 끝났거나 중단되면 null */
+  currentLocation: ShelfLocation | null;
+  /** 스캔을 마친 칸 수 */
+  done: number;
+  /** 전체 칸 수 */
+  total: number;
+}
+
 /** GET /api/robot_status 응답 */
 export interface RobotStatusResponse {
   status: RobotStatus;
+  /** 스캔을 한 번이라도 시작했으면 마지막 진행 상황 (선택) */
+  progress?: ScanProgress;
 }
 
 /** POST /api/set_robot_status 요청 */
