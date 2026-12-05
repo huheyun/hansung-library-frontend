@@ -5,7 +5,7 @@ import { streamChat, isAbortError } from '../api/streamChat';
 import { formatTime, GREETING_MESSAGE, MAX_HISTORY_MESSAGES } from '../constants';
 import type { ChatMessage } from '../types';
 
-const GREETING_ID = 'greeting';
+export const GREETING_ID = 'greeting';
 const ERROR_TEXT = '오류가 발생했습니다. 다시 시도해 주세요.';
 
 let idSeq = 0;
@@ -46,6 +46,8 @@ export interface UseChatResult {
   stop: () => void;
   /** 서버 호출 없이 안내(검증 오류 등) 메시지 추가 */
   addNotice: (content: string) => void;
+  /** 진행 중인 응답을 끊고 대화를 처음 상태로 되돌린다 */
+  reset: () => void;
 }
 
 /**
@@ -99,6 +101,7 @@ export function useChat(): UseChatResult {
               ...m,
               status: 'done',
               sources: ev.sources,
+              books: ev.books,
               usage: ev.usage,
               timestamp: formatTime(),
             }));
@@ -116,6 +119,7 @@ export function useChat(): UseChatResult {
             status: 'error',
             content: ERROR_TEXT,
             sources: undefined,
+            books: undefined,
             retryPayload: question,
           }));
         }
@@ -168,6 +172,7 @@ export function useChat(): UseChatResult {
         status: 'streaming',
         content: '',
         sources: undefined,
+        books: undefined,
         usage: undefined,
         retryPayload: undefined,
         timestamp: formatTime(),
@@ -194,5 +199,12 @@ export function useChat(): UseChatResult {
     ]);
   }, []);
 
-  return { messages, isStreaming, send, retry, stop, addNotice };
+  const reset = useCallback(() => {
+    controllerRef.current?.abort();
+    controllerRef.current = null;
+    setIsStreaming(false);
+    setMessages([createGreeting()]);
+  }, []);
+
+  return { messages, isStreaming, send, retry, stop, addNotice, reset };
 }

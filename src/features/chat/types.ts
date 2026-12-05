@@ -1,4 +1,4 @@
-import type { ChatSource, ChatUsage } from '@/shared/api/types';
+import type { ChatBookRef, ChatSource, ChatUsage } from '@/shared/api/types';
 
 /** 채팅 메시지 상태 */
 export type ChatMessageStatus =
@@ -23,6 +23,8 @@ export interface ChatMessage {
   timestamp: string;
   /** 답변 근거 (assistant, 완료 시) */
   sources?: ChatSource[];
+  /** 답변 속 추천 도서 (있으면 표지 카드로 표시) */
+  books?: ChatBookRef[];
   usage?: ChatUsage;
   /** 오류/중단 시 다시 보낼 원본 질문 */
   retryPayload?: string;
@@ -31,4 +33,10 @@ export interface ChatMessage {
 /** streamChat 이 내보내는 이벤트 */
 export type ChatStreamEvent =
   | { type: 'token'; delta: string }
-  | { type: 'done'; sources: ChatSource[]; usage?: ChatUsage; requestId?: string };
+  | {
+      type: 'done';
+      sources: ChatSource[];
+      books?: ChatBookRef[];
+      usage?: ChatUsage;
+      requestId?: string;
+    };
