@@ -9,22 +9,23 @@
   --user-bg: #4285f4;
   --user-text: #ffffff;
 
-  --radius: 1.875rem;
-  --radius-pill: 3rem;
+  --chat-radius: 1.875rem;
+  --chat-radius-pill: 3rem;
 
-  --shadow-sm: 0 3px 9px rgba(0, 0, 0, 0.06);
-  --shadow-md: 0 9px 24px rgba(0, 0, 0, 0.1);
+  --chat-shadow-sm: 0 3px 9px rgba(0, 0, 0, 0.06);
+  --chat-shadow-md: 0 9px 24px rgba(0, 0, 0, 0.1);
 
-  --icon-lg: 9rem;
-  --icon-md: 3.75rem;
+  --chat-icon-lg: 9rem;
+  --chat-icon-md: 3.75rem;
 }
 
 /* ========== Page Layout ========== */
 .chat-page {
   display: flex;
   flex-direction: column;
-  height: 100vh;
-  font-family: 'Noto Sans KR', sans-serif;
+  /* UserLayout(fullHeight) 안에서 상단 바를 뺀 남은 높이를 채운다 */
+  flex: 1;
+  min-height: 0;
   color: var(--text-dark);
   background: var(--bg-light);
   font-size: 1.5rem;
@@ -49,11 +50,11 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  box-shadow: var(--shadow-sm);
+  box-shadow: var(--chat-shadow-sm);
 }
 .chat-back-button:hover {
   transform: scale(1.06);
-  box-shadow: var(--shadow-md);
+  box-shadow: var(--chat-shadow-md);
 }
 .chat-back-button:focus-visible {
   outline: 3px solid rgba(11, 121, 255, 0.3);
@@ -64,9 +65,9 @@
   position: relative;
   padding: 3rem 3.75rem;
   background: var(--white);
-  border-bottom-left-radius: var(--radius);
-  border-bottom-right-radius: var(--radius);
-  box-shadow: var(--shadow-md);
+  border-bottom-left-radius: var(--chat-radius);
+  border-bottom-right-radius: var(--chat-radius);
+  box-shadow: var(--chat-shadow-md);
   text-align: center;
 }
 .chat-header-content {
@@ -155,13 +156,13 @@
 .message-bubble {
   max-width: min(70ch, 70%);
   padding: 1.5rem 1.875rem;
-  border-radius: var(--radius);
+  border-radius: var(--chat-radius);
   font-size: 1.6875rem;
   line-height: 1.8;
   position: relative;
   word-break: break-word;
   white-space: pre-wrap;
-  box-shadow: var(--shadow-sm);
+  box-shadow: var(--chat-shadow-sm);
   animation: bubbleIn 220ms ease-out;
   transform-origin: left bottom;
 }
@@ -222,7 +223,7 @@
   flex: 1;
   padding: 1.35rem 1.8rem;
   border: 2px solid var(--bg-light);
-  border-radius: var(--radius);
+  border-radius: var(--chat-radius);
   font-size: 1.575rem;
   outline: none;
   min-height: 4.5rem;
@@ -240,7 +241,7 @@
   background: var(--hsu-blue);
   color: var(--white);
   border: none;
-  border-radius: var(--radius);
+  border-radius: var(--chat-radius);
   font-size: 1.575rem;
   font-weight: 700;
   cursor: pointer;
@@ -257,7 +258,7 @@
 }
 .chat-send-button:not(:disabled):hover {
   transform: translateY(-1px);
-  box-shadow: var(--shadow-sm);
+  box-shadow: var(--chat-shadow-sm);
 }
 .chat-send-button:focus-visible {
   outline: 3px solid rgba(11, 121, 255, 0.26);
@@ -290,7 +291,7 @@
   background: var(--hsu-blue);
   color: #fff;
   padding: 1.35rem 1.8rem;
-  border-radius: var(--radius-pill);
+  border-radius: var(--chat-radius-pill);
   border: none;
   font-size: 1.575rem;
   font-weight: 600;
@@ -322,7 +323,7 @@
   background: var(--hsu-blue);
   color: #fff;
   padding: 1.35rem 1.8rem;
-  border-radius: var(--radius-pill);
+  border-radius: var(--chat-radius-pill);
   border: none;
   font-size: 1.575rem;
   font-weight: 600;
@@ -351,7 +352,7 @@
   transform: translateX(-50%);
   background: transparent;
   border: none;
-  border-radius: var(--radius);
+  border-radius: var(--chat-radius);
   box-shadow: none;
   z-index: 1000;
   margin-top: 0.75rem;
@@ -383,8 +384,8 @@
   color: var(--text-dark);
   transition: background 0.15s ease;
   margin-bottom: 0.5rem;
-  border-radius: var(--radius);
-  box-shadow: var(--shadow-sm);
+  border-radius: var(--chat-radius);
+  box-shadow: var(--chat-shadow-sm);
 }
 
 .loan-dropdown-menu button:last-child {
@@ -403,7 +404,7 @@
   font-size: 1.5rem;
   padding: 1.2rem 1.5rem;
   border: 2px solid var(--hsu-blue);
-  border-radius: var(--radius-pill);
+  border-radius: var(--chat-radius-pill);
   background-color: #fff;
   color: var(--text-dark);
   width: 100%;
@@ -483,7 +484,7 @@
 }
 .message-bubble .retry-btn:hover {
   transform: translateY(-1px);
-  box-shadow: var(--shadow-sm);
+  box-shadow: var(--chat-shadow-sm);
 }
 .message-bubble .retry-btn:disabled {
   opacity: 0.6;
@@ -505,13 +506,13 @@
 
 /* 헤더 마스코트, 메시지 아이콘 크기 축소 */
 .mascot-icon {
-  width: var(--icon-lg);
-  height: var(--icon-lg);
+  width: var(--chat-icon-lg);
+  height: var(--chat-icon-lg);
 }
 .message-icon {
-  width: var(--icon-md);
-  height: var(--icon-md);
-  flex: 0 0 var(--icon-md);
+  width: var(--chat-icon-md);
+  height: var(--chat-icon-md);
+  flex: 0 0 var(--chat-icon-md);
 }
 
 /* ========== Recommend Flow (기존 인라인 스타일 → 클래스) ========== */

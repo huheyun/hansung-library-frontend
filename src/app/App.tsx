@@ -5,7 +5,6 @@ import { AppProviders } from './providers';
 import { ErrorBoundary } from '@/shared/ui/ErrorBoundary';
 import PageLoader from '@/shared/ui/PageLoader';
 import ProtectedRoute from '@/features/auth/components/ProtectedRoute';
-import './App.css';
 
 // 라우트 단위 코드 분할: 각 페이지는 처음 방문할 때 청크를 내려받는다
 const UserHome = lazy(() => import('@/features/books/pages/UserHome'));

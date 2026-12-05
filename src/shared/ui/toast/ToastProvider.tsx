@@ -1,15 +1,16 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { CircleAlert, CircleCheck, Info, TriangleAlert, X } from 'lucide-react';
+import { cn } from '@/shared/lib/cn';
 import { ToastContext, type ToastApi, type ToastItem, type ToastOptions } from './context';
-import './Toast.css';
 
 const DEFAULT_DURATION = 3000;
 const MAX_TOASTS = 4;
 
-const ICONS: Record<ToastItem['type'], string> = {
-  success: '✅',
-  error: '⚠️',
-  info: 'ℹ️',
-  warning: '⚠️',
+const ICONS: Record<ToastItem['type'], ReactNode> = {
+  success: <CircleCheck className="text-success-solid" />,
+  error: <CircleAlert className="text-danger-solid" />,
+  info: <Info className="text-info-solid" />,
+  warning: <TriangleAlert className="text-warning-solid" />,
 };
 
 /**
@@ -75,24 +76,31 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   return (
     <ToastContext.Provider value={api}>
       {children}
-      <div className="toast-viewport" aria-live="polite" aria-atomic="false">
+      <div
+        className="pointer-events-none fixed inset-x-0 bottom-6 z-[60] flex flex-col items-center gap-2 px-4"
+        aria-live="polite"
+        aria-atomic="false"
+      >
         {toasts.map((t) => (
           <div
             key={t.id}
-            className={`toast toast-${t.type}`}
+            className={cn(
+              'pointer-events-auto flex w-full max-w-md animate-toast-in items-start gap-3 rounded-xl bg-gray-900 py-3 pr-2 pl-4 text-sm text-white shadow-lg',
+            )}
             role={t.type === 'error' ? 'alert' : 'status'}
+            data-type={t.type}
           >
-            <span className="toast-icon" aria-hidden="true">
+            <span aria-hidden="true" className="mt-px flex shrink-0 [&_svg]:size-5">
               {ICONS[t.type]}
             </span>
-            <span className="toast-message">{t.message}</span>
+            <span className="min-w-0 flex-1 py-px leading-5 break-keep">{t.message}</span>
             <button
               type="button"
-              className="toast-close"
               onClick={() => dismiss(t.id)}
               aria-label="알림 닫기"
+              className="-my-1 inline-flex size-7 shrink-0 items-center justify-center rounded-md text-gray-400 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-white"
             >
-              ✕
+              <X aria-hidden="true" className="size-4" />
             </button>
           </div>
         ))}
