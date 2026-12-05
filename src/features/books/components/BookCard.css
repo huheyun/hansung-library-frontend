@@ -19,7 +19,7 @@
   position: relative;
   overflow: hidden;
   background: #f8f9fa;
-  min-height: 200px;
+  min-height: 10rem;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -27,7 +27,7 @@
 
 .book-image {
   width: 100%;
-  height: 200px;
+  height: 10rem;
   object-fit: cover;
   transition: transform 0.3s ease;
 }
@@ -137,11 +137,11 @@
 
 @media (max-width: 480px) {
   .book-image-container {
-    min-height: 150px;
+    min-height: 8rem;
   }
 
   .book-image {
-    height: 150px;
+    height: 8rem;
   }
 
   .book-info {
@@ -168,7 +168,7 @@
   background: #fff;
   border-radius: 10px;
   padding: 1.1rem 1.2rem;
-  max-width: 420px;
+  max-width: 28rem;
   width: 100%;
   box-shadow: 0 12px 36px rgba(4, 34, 90, 0.18);
   text-align: center;
@@ -202,4 +202,69 @@
 .robot-cancel-button:disabled {
   opacity: 0.6;
   cursor: not-allowed;
+}
+
+/*
+ * 호버 오버레이 · 간단한 정보 영역
+ * (예전에는 UserHome.css 에 있었으나 관리자 홈에서도 쓰이므로 카드 CSS 로 옮겼다.
+ *  라우트별 지연 로딩 후에도 어느 페이지에서나 같은 모양을 유지한다)
+ */
+.book-card {
+  border-radius: 8px;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.08);
+  transition:
+    transform 0.18s ease,
+    box-shadow 0.18s ease;
+}
+.book-card:hover {
+  transform: translateY(-6px);
+  box-shadow: 0 12px 30px rgba(10, 60, 150, 0.18);
+}
+
+/* 파란색 전체 오버레이 + 가운데 버튼 */
+.book-overlay {
+  position: absolute;
+  inset: 0;
+  background: rgba(11, 102, 255, 0.12);
+  opacity: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition:
+    opacity 0.18s ease,
+    background 0.18s ease;
+}
+/* 키보드로 '도서 안내' 버튼에 포커스해도 오버레이를 보여준다 */
+.book-card:hover .book-overlay,
+.book-card:focus-within .book-overlay {
+  opacity: 1;
+  background: rgba(11, 102, 255, 0.18);
+}
+
+.overlay-button {
+  background: rgba(11, 102, 255, 0.98);
+  color: #fff;
+  border: none;
+  padding: 0.6rem 1rem;
+  border-radius: 8px;
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: 0 6px 18px rgba(11, 102, 255, 0.18);
+  transition: transform 0.12s ease;
+}
+.overlay-button:hover {
+  transform: translateY(-2px);
+}
+
+.book-info {
+  padding: 0.6rem 0.8rem;
+}
+.book-info .book-title {
+  font-weight: 700;
+  color: #042a6b;
+  margin-bottom: 0.25rem;
+}
+.book-author {
+  font-size: 0.9rem;
+  color: #555;
 }

@@ -25,8 +25,8 @@
 
 /* 개별 도서관 이미지 스타일 */
 .library-image {
-  width: 200px; /* 이미지 너비 */
-  height: 150px; /* 이미지 높이 */
+  width: 10rem; /* 이미지 너비 (예전 200px × 0.67, 전역 scale 제거) */
+  height: 7.5rem; /* 이미지 높이 */
   object-fit: contain; /* 이미지가 잘리지 않도록 전체가 보이게 함 */
   border-radius: 15px; /* 모서리 둥글게 */
   box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1); /* 그림자 효과 */
@@ -163,8 +163,8 @@
 
   /* 태블릿에서 이미지 크기 조정 */
   .library-image {
-    width: 150px; /* 너비 줄임 */
-    height: 100px; /* 높이 줄임 */
+    width: 7.5rem; /* 너비 줄임 */
+    height: 5rem; /* 높이 줄임 */
   }
 
   .book-cards-grid {
@@ -191,8 +191,8 @@
 
   /* 모바일에서 이미지 크기 조정 */
   .library-image {
-    width: 200px; /* 모바일에서는 다시 크게 */
-    height: 120px; /* 높이는 적당히 */
+    width: 10rem; /* 모바일에서는 다시 크게 */
+    height: 6rem; /* 높이는 적당히 */
   }
 
   .book-cards-grid {
@@ -204,14 +204,14 @@
 @media (min-width: 1200px) {
   /* 메인 컨텐츠를 넓게 잡아 아이패드 레이아웃에 맞춤 */
   .main-content {
-    max-width: 1760px;
+    max-width: 90rem; /* 예전 1760px × 0.67 */
     margin: 0 auto;
     padding: 3.5rem 5rem;
   }
 
   /* 전체 폰트 크기 증가로 홈 화면 요소들 확장 */
   .home-page {
-    font-size: 18px;
+    font-size: 1.15rem; /* 예전 18px × 0.67 기준 */
   }
 
   /* 카드, 타이틀, 그리드 등 타이포·간격 확장 */
@@ -227,13 +227,13 @@
 
   .book-cards-grid {
     /* 카드 최소 너비를 늘려 카드가 더 큼직하게 보이도록 함 */
-    grid-template-columns: repeat(auto-fill, minmax(420px, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(21.5rem, 1fr));
     gap: 3rem;
   }
 
   .library-image {
-    width: 360px;
-    height: 270px;
+    width: 18.5rem;
+    height: 14rem;
     border-radius: 18px;
   }
 
@@ -271,7 +271,7 @@
 }
 
 .header-content {
-  max-width: 800px;
+  max-width: 50rem;
   margin: 0 auto;
 }
 

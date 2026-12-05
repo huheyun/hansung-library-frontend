@@ -9,10 +9,11 @@
   z-index: 1000;
 }
 
-.header-content {
-  max-width: 1200px;
+/* AdminHome.css 의 같은 이름 클래스(.header-content)에 덮이지 않도록 .header 기준으로 한정 */
+.header .header-content {
+  max-width: 72rem; /* 제목과 메뉴가 1366px 에서 한 줄에 들어가도록 */
   margin: 0 auto;
-  padding: 0 2rem;
+  padding: 0 clamp(1rem, 3vw, 2rem);
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -36,7 +37,7 @@
 /* 헤더 로고 이미지 */
 .header-logo-image {
   width: auto; /* 원본 너비 유지 */
-  height: 60px; /* 높이만 제한하여 비율 유지 */
+  height: 3rem; /* 높이만 제한하여 비율 유지 */
   object-fit: contain; /* 이미지 비율 유지 */
   opacity: 0.8; /* 투명도 설정 */
   filter: brightness(1.2) contrast(1.1); /* 이미지를 밝게 하고 대비 증가 */
@@ -50,7 +51,7 @@
 
 .header-title {
   margin: 0;
-  font-size: 3rem; /* 변경: 1.8rem -> 3rem (UserHome .main-title과 동일) */
+  font-size: clamp(2rem, 2.6vw, 2.5rem); /* UserHome .main-title과 동일 */
   font-weight: bold;
   cursor: pointer;
   transition:
@@ -58,6 +59,22 @@
     text-shadow 0.2s ease;
   user-select: none;
   line-height: 1.05; /* 제목이 더 크므로 줄 높이 약간 줄임 */
+}
+
+/* 제목 안의 새로고침 버튼: 제목과 같은 모양을 유지하고 키보드로도 누를 수 있게 한다 */
+.header-title-button {
+  font: inherit;
+  color: inherit;
+  background: none;
+  padding: 0;
+  text-align: inherit;
+  line-height: inherit;
+}
+
+.header-title-button:focus-visible {
+  outline: 3px solid rgba(255, 255, 255, 0.85);
+  outline-offset: 4px;
+  border-radius: 4px;
 }
 
 .header-title:hover {
@@ -95,9 +112,20 @@
   transform: translateY(0);
 }
 
+/* 현재 페이지 메뉴 강조 */
+.nav-button[aria-current='page'] {
+  background: rgba(255, 255, 255, 0.25);
+  border-color: rgba(255, 255, 255, 0.7);
+}
+
+.nav-button:focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: 2px;
+}
+
 /* 검색 컴포넌트 스타일 */
 .search-section {
-  max-width: 1200px;
+  max-width: 62rem;
   margin: 2rem auto;
   padding: 0 2rem;
 }
@@ -132,8 +160,8 @@
   border: 4px solid rgba(255, 255, 255, 0.3);
   border-top: 4px solid rgba(255, 255, 255, 0.8);
   border-radius: 50%;
-  width: 40px;
-  height: 40px;
+  width: 2.5rem;
+  height: 2.5rem;
   animation: spin 1s linear infinite;
   margin-bottom: 1rem;
 }
@@ -158,7 +186,7 @@
 
 .book-cards-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(14rem, 100%), 1fr));
   gap: 1.5rem;
 }
 
@@ -170,7 +198,7 @@
 
 /* 반응형 디자인 */
 @media (max-width: 768px) {
-  .header-content {
+  .header .header-content {
     flex-direction: column;
     text-align: center;
     padding: 0 1rem;
@@ -183,7 +211,7 @@
 
   .header-logo-image {
     width: auto;
-    height: 45px;
+    height: 2.5rem;
     margin-right: 0.5rem;
   }
 

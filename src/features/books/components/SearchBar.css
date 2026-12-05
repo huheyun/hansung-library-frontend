@@ -18,6 +18,7 @@
 
 .search-input {
   flex: 1;
+  min-width: 0;
   border: none;
   outline: none;
   height: clamp(2.75rem, 6vh, 3.5rem);
@@ -59,7 +60,8 @@
   color: #667085;
 }
 
-.search-button {
+/* 다른 페이지 CSS(.search-button 등 전역 클래스)와 섞이지 않도록 폼 기준으로 범위를 한정한다 */
+.search-bar-form .search-button {
   background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
   color: white;
   border: none;
@@ -72,20 +74,20 @@
   white-space: nowrap;
 }
 
-.search-button:hover:not(:disabled) {
+.search-bar-form .search-button:hover:not(:disabled) {
   transform: translateY(-0.125rem);
   box-shadow: 0 0.25rem 0.9375rem rgba(102, 126, 234, 0.4);
 }
 
-.search-button:disabled {
+.search-bar-form .search-button:disabled {
   opacity: 0.6;
   cursor: not-allowed;
 }
 
-.clear-button {
-  position: absolute;
-  top: 0.75rem;
-  right: 1rem;
+.search-bar-form .clear-button {
+  /* 입력창과 검색 버튼 사이에 배치 (예전에는 절대 위치라 검색 버튼과 겹쳤다) */
+  flex-shrink: 0;
+  margin-right: 0.75rem;
   background: #ff6b6b;
   color: white;
   border: none;
@@ -99,12 +101,12 @@
   transition: all 0.3s ease;
 }
 
-.clear-button:hover:not(:disabled) {
+.search-bar-form .clear-button:hover:not(:disabled) {
   background: #ff5252;
   transform: scale(1.1);
 }
 
-.clear-button:disabled {
+.search-bar-form .clear-button:disabled {
   opacity: 0.6;
   cursor: not-allowed;
 }
@@ -120,7 +122,7 @@
     /* 모바일에서도 아이콘 기준 padding-left 유지 */
     padding-left: calc(0.9rem + var(--icon-md, 1.25rem) + 0.5rem);
   }
-  .search-button {
-    width: 100%;
+  .search-bar-form .search-button {
+    width: auto;
   }
 }
