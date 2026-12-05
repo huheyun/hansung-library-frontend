@@ -9,6 +9,9 @@
 }
 
 .scan-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
   gap: 1rem;
   margin-bottom: 1.5rem;
 }
@@ -57,9 +60,15 @@
   border-radius: 0.625rem; /* 10px */
   min-height: 3.75rem; /* 60px */
   background: #f8f9fa;
-  border-radius: 10px;
   margin-bottom: 1rem;
-  min-height: 60px;
+}
+
+/* 상태 문구 + 스피너는 한 줄, 진행 표시줄(width 100%)은 다음 줄로 */
+.scan-status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
 }
 
 .status-text {
@@ -147,7 +156,7 @@
 /* 반응형 디자인 */
 @media (max-width: 768px) {
   .scan-controls {
-    margin: 0 1rem;
+    margin-inline: auto;
     padding: 1.5rem;
   }
 
