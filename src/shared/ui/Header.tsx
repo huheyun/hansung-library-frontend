@@ -1,10 +1,11 @@
+import { useQueryClient } from '@tanstack/react-query';
 import { useLocation, useNavigate } from 'react-router-dom';
 import './Header.css';
 
 /**
  * 헤더 컴포넌트
  * 모든 페이지의 상단에 표시되는 공통 헤더
- * 페이지 새로고침 기능과 네비게이션 기능을 제공
+ * 데이터 새로고침 기능과 네비게이션 기능을 제공
  */
 interface HeaderProps {
   title?: string;
@@ -21,13 +22,15 @@ const NAV_ITEMS = [
 const Header = ({ title = '학술정보관 관리 시스템' }: HeaderProps) => {
   const navigate = useNavigate();
   const { pathname } = useLocation();
+  const queryClient = useQueryClient();
 
   /**
-   * 페이지 새로고침 함수
-   * 헤더 제목을 클릭하면 현재 페이지를 새로고침
+   * 데이터 새로고침 함수
+   * 헤더 제목을 클릭하면 서버 데이터만 다시 불러온다.
+   * (페이지 전체 새로고침은 데모 목 DB·진행 중인 스캔을 초기화하므로 쓰지 않는다)
    */
   const handleRefresh = () => {
-    window.location.reload();
+    void queryClient.invalidateQueries();
   };
 
   return (
@@ -47,8 +50,8 @@ const Header = ({ title = '학술정보관 관리 시스템' }: HeaderProps) => 
             />
           </div>
 
-          {/* 헤더 제목 - 클릭 시 페이지 새로고침 */}
-          <h1 className="header-title" title="클릭하여 페이지 새로고침">
+          {/* 헤더 제목 - 클릭 시 데이터 새로고침 */}
+          <h1 className="header-title" title="클릭하여 데이터 새로고침">
             <button type="button" className="header-title-button" onClick={handleRefresh}>
               {title}
             </button>
