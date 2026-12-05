@@ -5,7 +5,7 @@ import { http, HttpResponse } from 'msw';
 import { server } from '@/mocks/node';
 import type { ChatRequest } from '@/shared/api/types';
 import { ToastProvider } from '@/shared/ui/toast';
-import { formatSseEvent } from '../api/sseParser';
+import { formatSseEvent } from '@/shared/lib/sseParser';
 import { useChat } from './useChat';
 
 const wrapper = ({ children }: { children: ReactNode }) => (

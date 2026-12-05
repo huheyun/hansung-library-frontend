@@ -33,7 +33,7 @@
 import { API_BASE_URL } from '@/shared/api/client';
 import type { ChatHistoryItem, ChatResponse, ChatSource, ChatUsage } from '@/shared/api/types';
 import type { ChatStreamEvent } from '../types';
-import { createSseParser, type SseEvent } from './sseParser';
+import { createSseParser, type SseEvent } from '@/shared/lib/sseParser';
 
 export interface StreamChatRequest {
   message: string;

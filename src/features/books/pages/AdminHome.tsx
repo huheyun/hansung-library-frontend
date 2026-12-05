@@ -1,45 +1,47 @@
-import { useState } from 'react';
-// import { useAuth } from '@/features/auth/AuthContext'; // 제거
-// import { useNavigate } from 'react-router-dom';    // 제거
+import { useEffect, useState } from 'react';
 import Header from '@/shared/ui/Header';
 import SearchBar from '../components/SearchBar';
 import ScanControls from '@/features/scan/components/ScanControls';
 import BookCard from '../components/BookCard';
-import { searchBooks, type Book } from '@/shared/api';
+import { useBookSearch } from '../hooks/useBookSearch';
 import { useToast } from '@/shared/ui/toast';
 import './AdminHome.css';
 
 /**
  * 관리자 메인 페이지 컴포넌트
  * ProtectedRoute에서 인증을 처리하므로, 이 컴포넌트는 별도 인증 로직이 없습니다.
+ * 검색은 사용자 홈과 같은 useBookSearch(TanStack Query)를 쓴다.
  */
 const AdminHome = () => {
   const toast = useToast();
-  // 검색 결과 상태 관리
-  const [searchResults, setSearchResults] = useState<Book[]>([]);
-  const [isSearching, setIsSearching] = useState(false);
-  const [hasSearched, setHasSearched] = useState(false);
+  // 제출된 검색어 (null 이면 아직 검색하지 않음)
+  const [submittedQuery, setSubmittedQuery] = useState<string | null>(null);
 
-  // 도서 검색
-  const handleSearch = async (query: string) => {
-    try {
-      setIsSearching(true);
-      setHasSearched(true);
-      const results = await searchBooks(query);
-      setSearchResults(results);
-    } catch (error) {
-      console.error('검색 오류:', error);
+  const search = useBookSearch(submittedQuery);
+  const hasSearched = submittedQuery !== null;
+  const isSearching = search.isFetching;
+  const searchResults = search.data ?? [];
+
+  // 검색 실패 시 토스트 안내 (요청이 실패할 때마다 한 번)
+  const { isError: isSearchError, errorUpdatedAt } = search;
+  useEffect(() => {
+    if (isSearchError) {
       toast.error('검색 중 오류가 발생했습니다. 다시 시도해 주세요.');
-      setSearchResults([]);
-    } finally {
-      setIsSearching(false);
     }
+  }, [isSearchError, errorUpdatedAt, toast]);
+
+  // 도서 검색 (같은 검색어를 다시 제출하면 새로 요청)
+  const handleSearch = (query: string) => {
+    if (query === submittedQuery) {
+      void search.refetch();
+      return;
+    }
+    setSubmittedQuery(query);
   };
 
   // 검색 결과 초기화
   const handleClearSearch = () => {
-    setSearchResults([]);
-    setHasSearched(false);
+    setSubmittedQuery(null);
   };
 
   return (

@@ -6,7 +6,7 @@ import {
   type SetRobotStatusResponse,
 } from '@/shared/api/types';
 import { db } from '../db';
-import { getScanProgress } from '../sim/scanSimulator';
+import { getScanProgress, isScanSimulationRunning, stopScanSimulation } from '../sim/scanSimulator';
 import { API, networkDelay } from './utils';
 
 function isRobotStatus(value: unknown): value is RobotStatus {
@@ -34,6 +34,10 @@ export const robotHandlers = [
         { success: false, error: 'Invalid status' },
         { status: 400 },
       );
+    }
+    // 시뮬레이터가 도는 중에 scanning 이외 상태로 바꾸면 순회를 멈춘다 (남은 칸은 건너뜀)
+    if (body.status !== 'scanning' && isScanSimulationRunning()) {
+      stopScanSimulation();
     }
     db.setRobotStatus(body.status);
     return HttpResponse.json<SetRobotStatusResponse>({ success: true, status: body.status });

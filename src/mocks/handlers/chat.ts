@@ -6,7 +6,7 @@
  */
 import { http, HttpResponse } from 'msw';
 import type { ApiErrorResponse, ChatRequest, ChatUsage } from '@/shared/api/types';
-import { formatSseEvent } from '@/features/chat/api/sseParser';
+import { formatSseEvent } from '@/shared/lib/sseParser';
 import { createId, db } from '../db';
 import { estimateTokens, resolveChatScenario, tokenizeAnswer } from '../fixtures/chatScenarios';
 import { API } from './utils';

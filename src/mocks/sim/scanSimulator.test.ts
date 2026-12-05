@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   getBooks,
   getRobotStatus,
+  setRobotStatus,
   startScan,
   stopScan,
   updateBookStatus,
@@ -14,6 +15,7 @@ import {
   buildScanPlan,
   configureScanSimulator,
   getScanProgress,
+  isScanSimulationRunning,
   resetScanSimulator,
   startScanSimulation,
   stopScanSimulation,
@@ -140,6 +142,16 @@ describe('스캔 목 핸들러', () => {
       status: 'complete',
       progress: { currentLocation: null, done: 0, total: 4 },
     });
+  });
+
+  it('POST /api/set_robot_status: scanning 이 아닌 상태로 바꾸면 시뮬레이터도 멈춘다', async () => {
+    configureScanSimulator({ minShelfMs: 60_000, maxShelfMs: 60_000 });
+    await startScan();
+    expect(isScanSimulationRunning()).toBe(true);
+
+    await setRobotStatus('normal');
+    expect(isScanSimulationRunning()).toBe(false);
+    expect((await getRobotStatus()).status).toBe('normal');
   });
 
   it('POST /api/update_book_status: 도메인 로직으로 순서 오류까지 판정', async () => {

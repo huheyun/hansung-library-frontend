@@ -10,8 +10,7 @@
  * - 도서 추천/도서 위치 답변은 목 DB(원본 books.json 28권)의 실제 도서만 사용한다.
  */
 import type { Book, ChatSource } from '@/shared/api/types';
-
-export const LIBRARY_HOMEPAGE_URL = 'https://hsel.hansung.ac.kr/';
+import { LIBRARY_HOMEPAGE_URL } from '@/shared/lib/links';
 
 export const DEMO_NOTICE =
   '※ 데모용 예시 안내입니다. 정확한 내용은 학술정보관 홈페이지에서 확인해 주세요.';

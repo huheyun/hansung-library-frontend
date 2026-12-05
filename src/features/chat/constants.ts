@@ -4,7 +4,7 @@
 
 export const ASSISTANT_ICON = `${import.meta.env.BASE_URL}images/image3.png`;
 
-export const LIBRARY_HOMEPAGE_URL = 'https://hsel.hansung.ac.kr/';
+export { LIBRARY_HOMEPAGE_URL } from '@/shared/lib/links';
 
 export const GREETING_MESSAGE = '안녕하세요! 무엇을 도와드릴까요?';
 

@@ -5,7 +5,7 @@ import { createSseStream } from '@/mocks/handlers/chat';
 import type { ChatRequest } from '@/shared/api/types';
 import type { ChatStreamEvent } from '../types';
 import { ChatStreamError, streamChat } from './streamChat';
-import { formatSseEvent } from './sseParser';
+import { formatSseEvent } from '@/shared/lib/sseParser';
 
 async function collect(iter: AsyncIterable<ChatStreamEvent>) {
   const events: ChatStreamEvent[] = [];
