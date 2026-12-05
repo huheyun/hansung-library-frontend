@@ -66,7 +66,7 @@ export function ShelfCard({ shelf, filter, scanning, changed, onSelect }: ShelfC
 
       <ol
         aria-label={`${location} 칸 도서 (꽂힌 순서)`}
-        className="mx-4 mt-3 mb-4 flex h-40 items-end gap-1.5 border-b-4 border-gray-200 px-1 sm:gap-2"
+        className="mx-4 mt-3 mb-4 flex h-44 items-end gap-1.5 border-b-4 border-gray-200 px-1 sm:gap-2"
       >
         {books.map((book) => {
           const status = getBookStatus(book);
@@ -105,7 +105,7 @@ export function ShelfCard({ shelf, filter, scanning, changed, onSelect }: ShelfC
                 </span>
                 <span
                   aria-hidden="true"
-                  className="mt-1 min-h-0 flex-1 overflow-hidden text-xs leading-tight font-medium whitespace-nowrap text-gray-800 [text-orientation:upright] [writing-mode:vertical-rl]"
+                  className="mt-1 min-h-0 flex-1 overflow-hidden text-xs leading-tight font-medium text-ellipsis whitespace-nowrap text-gray-800 [text-orientation:upright] [writing-mode:vertical-rl]"
                 >
                   {book.title}
                 </span>
