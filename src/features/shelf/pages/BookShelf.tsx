@@ -4,6 +4,7 @@ import { useToast } from '@/shared/ui/toast';
 import type { Book, BookStatus, ShelfLocation } from '@/shared/api';
 import { getBookStatus } from '@/shared/lib/bookStatus';
 import { useBooksQuery } from '@/features/books/api/queries';
+import { DEFAULT_BOOK_COVER, handleCoverError } from '@/features/books/lib/cover';
 import { useRobotStatusQuery, SCANNING_POLL_MS } from '@/features/scan/api/queries';
 import { useScanBookSync } from '@/features/scan/hooks/useScanBookSync';
 import ScanProgressBar from '@/features/scan/components/ScanProgressBar';
@@ -58,7 +59,7 @@ const groupBooksByLocation = (books: Book[]): GroupedShelves => {
         return {
           title: book.title,
           barcode: book.barcode,
-          image_url: book.image_url || '/default-book.jpg',
+          image_url: book.image_url || DEFAULT_BOOK_COVER,
           status_label: STATUS_LABELS[status],
           color_class: status,
         };
@@ -258,13 +259,7 @@ const BookShelf = () => {
                             {shelf.title}
                           </div>
                           <div className="barcode">{shelf.barcode}</div>
-                          <img
-                            src={shelf.image_url}
-                            alt="책 이미지"
-                            onError={(e) => {
-                              e.currentTarget.src = '/default-book.jpg';
-                            }}
-                          />
+                          <img src={shelf.image_url} alt="책 이미지" onError={handleCoverError} />
                           <div className="status-label">{shelf.status_label}</div>
                         </div>
                       ))}

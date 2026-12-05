@@ -5,6 +5,7 @@ import type { Book } from '@/shared/api';
 import { useRobotStatusQuery, SCANNING_POLL_MS } from '@/features/scan/api/queries';
 import { useScanBookSync } from '@/features/scan/hooks/useScanBookSync';
 import { useBooksQuery } from '../api/queries';
+import { DEFAULT_BOOK_COVER, handleCoverError } from '../lib/cover';
 import './Books.css';
 
 type BookFilter = 'all' | 'available' | 'not-available' | 'misplaced' | 'wrong-location';
@@ -225,12 +226,10 @@ const Books = () => {
                         </td>
                         <td>
                           <img
-                            src={book.image_url || '/default-book.jpg'}
+                            src={book.image_url || DEFAULT_BOOK_COVER}
                             alt={book.title}
                             className="book-thumbnail"
-                            onError={(e) => {
-                              e.currentTarget.src = '/default-book.jpg';
-                            }}
+                            onError={handleCoverError}
                           />
                         </td>
                       </tr>
