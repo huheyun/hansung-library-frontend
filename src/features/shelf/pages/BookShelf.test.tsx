@@ -14,7 +14,7 @@ describe('서가 상태 페이지', () => {
 
     const books = within(shelf).getAllByRole('button');
     expect(books).toHaveLength(7);
-    expect(books[0]).toHaveAccessibleName(/^1번째 .+, 책 없음$/);
+    expect(books[0]).toHaveAccessibleName(/^1번째 .+, 책 있음$/);
 
     await user.click(books[0]);
     const dialog = await screen.findByRole('dialog');
@@ -37,8 +37,9 @@ describe('서가 상태 페이지', () => {
       'true',
     );
 
-    await user.click(within(group).getByRole('radio', { name: /^책 있음/ }));
-    expect(screen.getByText("'책 있음' 상태인 책이 없습니다.")).toBeInTheDocument();
+    // 기준 상태(스캔 전)에는 모두 제자리라 '책 없음'이 0권이다
+    await user.click(within(group).getByRole('radio', { name: /^책 없음/ }));
+    expect(screen.getByText("'책 없음' 상태인 책이 없습니다.")).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: '전체 보기' }));
     expect(screen.getAllByRole('heading', { level: 2 })).toHaveLength(4);

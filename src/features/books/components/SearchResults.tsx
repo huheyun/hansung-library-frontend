@@ -233,6 +233,9 @@ export function SearchResults({
         }
       />
     );
+  } else if (books.length === 0 && isUpdating) {
+    // 이전 결과가 0건인 채로 새 검색어를 불러오는 중: 새 검색어의 '결과 없음'으로 보이지 않게 스켈레톤을 둔다
+    body = <ResultsSkeleton view={view} />;
   } else if (books.length === 0) {
     body = (
       <EmptyState

@@ -104,7 +104,8 @@ export function SegmentedControl<T extends string>({
               'inline-flex shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-md font-medium transition-[background-color,color,box-shadow] duration-150',
               'focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary-500',
               'disabled:pointer-events-none disabled:opacity-45 [&_svg]:size-4',
-              size === 'sm' ? 'h-7 px-2.5 text-xs' : 'h-8 px-3 text-sm',
+              // 태블릿(lg 미만)에서는 손가락으로 누르기 쉽게 높이를 키운다
+              size === 'sm' ? 'h-10 px-3 text-xs lg:h-7 lg:px-2.5' : 'h-10 px-3 text-sm lg:h-8',
               fullWidth && 'flex-1',
               selected
                 ? 'bg-white text-gray-900 shadow-sm'

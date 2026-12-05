@@ -25,6 +25,16 @@ const spineHeight = (barcode: string) => {
 };
 
 /**
+ * 책등 제목을 본 제목과 권 번호로 나눈다 ('정관재집 6' → { base: '정관재집', volume: '6' })
+ * 같은 칸에 같은 전집이 여러 권 꽂혀 있어 권 번호가 책을 구분하는 유일한 단서이므로,
+ * 제목이 길어 말줄임되더라도 권 번호는 따로 보이게 한다.
+ */
+function splitVolume(title: string): { base: string; volume: string | null } {
+  const match = /^(.+?)\s+(\d{1,3})$/.exec(title.trim());
+  return match ? { base: match[1], volume: match[2] } : { base: title, volume: null };
+}
+
+/**
  * 서가 칸 카드: 칸 안의 책을 기대 순서(position)대로 책등 모양 타일로 보여 준다.
  * 타일은 버튼이며 누르면 상세 시트가 열린다.
  */
@@ -73,6 +83,7 @@ export function ShelfCard({ shelf, filter, scanning, changed, onSelect }: ShelfC
           const style = STATUS_TILE[status];
           const dimmed = filter !== null && status !== filter;
           const isChanged = changed.has(book.barcode);
+          const spine = splitVolume(book.title);
           return (
             <li
               key={book.barcode}
@@ -107,8 +118,16 @@ export function ShelfCard({ shelf, filter, scanning, changed, onSelect }: ShelfC
                   aria-hidden="true"
                   className="mt-1 min-h-0 flex-1 overflow-hidden text-xs leading-tight font-medium text-ellipsis whitespace-nowrap text-gray-800 [text-orientation:upright] [writing-mode:vertical-rl]"
                 >
-                  {book.title}
+                  {spine.base}
                 </span>
+                {spine.volume && (
+                  <span
+                    aria-hidden="true"
+                    className="mt-1 text-2xs font-semibold tabular-nums text-gray-700"
+                  >
+                    {spine.volume}
+                  </span>
+                )}
                 <span aria-hidden="true" className={cn('mt-1.5 [&_svg]:size-3.5', style.text)}>
                   {STATUS_ICON[status]}
                 </span>

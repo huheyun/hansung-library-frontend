@@ -41,11 +41,11 @@ describe('관리자 도서 목록', () => {
 
     await user.click(screen.getByRole('radio', { name: /^로봇 구역/ }));
     expect(bodyRows()).toHaveLength(28);
-    expect(screen.getByRole('radio', { name: /^책 없음/ }).lastElementChild).toHaveTextContent(
+    expect(screen.getByRole('radio', { name: /^책 있음/ }).lastElementChild).toHaveTextContent(
       '28',
     );
 
-    await user.click(screen.getByRole('radio', { name: /^책 있음/ }));
+    await user.click(screen.getByRole('radio', { name: /^책 없음/ }));
     expect(screen.getByText('조건에 맞는 도서가 없습니다.')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: '필터 초기화' }));
     expect(bodyRows()).toHaveLength(50);

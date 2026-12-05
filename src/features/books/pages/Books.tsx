@@ -4,7 +4,7 @@ import { ArrowDown, ArrowUp, ArrowUpDown, Bot, Library, RotateCw, SearchX } from
 import type { Book, BookStatus } from '@/shared/api';
 import { BOOK_STATUS_META, getBookStatus } from '@/shared/lib/bookStatus';
 import { cn } from '@/shared/lib/cn';
-import { useComposition } from '@/shared/lib/ime';
+import { shouldHoldComposingValue, useComposition } from '@/shared/lib/ime';
 import { matchBook, normalizeForSearch } from '@/shared/lib/searchMatch';
 import { useDebouncedValue } from '@/shared/lib/useDebouncedValue';
 import { isRobotZoneLocation } from '@/shared/lib/zones';
@@ -62,7 +62,7 @@ const matchesText = (book: Book, query: string) => {
  */
 const HEAD_CELL =
   'sticky top-[6.3125rem] z-10 border-b border-gray-200 bg-gray-50/95 px-3 py-2.5 text-left text-xs font-semibold whitespace-nowrap text-gray-600 backdrop-blur-sm lg:top-0';
-const BODY_CELL = 'border-b border-gray-100 px-3 py-3 align-middle';
+const BODY_CELL = 'border-b border-gray-100 px-3 py-3 align-middle xl:py-2';
 
 /** 좁은 화면에서 숨기는 열 */
 const COL_AUTHOR = 'hidden xl:table-cell';
@@ -91,7 +91,9 @@ function SortHeader({ sortKey, sort, onSort, children, className }: SortHeaderPr
         type="button"
         onClick={() => onSort(sortKey)}
         className={cn(
-          '-mx-1.5 inline-flex items-center gap-1 rounded-md px-1.5 py-1 transition-colors hover:bg-gray-100 hover:text-gray-900',
+          // lg 미만(태블릿)에서는 보이는 모양은 그대로 두고 누를 수 있는 영역만 위아래로 넓힌다
+          "relative -mx-1.5 inline-flex items-center gap-1 rounded-md px-1.5 py-1 transition-colors before:absolute before:-inset-y-2.5 before:inset-x-0 before:content-[''] lg:before:hidden",
+          'hover:bg-gray-100 hover:text-gray-900',
           active && 'text-gray-900',
         )}
       >
@@ -125,7 +127,9 @@ const Books = () => {
   const [searchParams, setSearchParams] = useSearchParams();
   const [text, setText] = useState(() => searchParams.get('q') ?? '');
   const { isComposing, compositionProps } = useComposition();
-  const query = useDebouncedValue(text.trim(), 200, { paused: isComposing });
+  const query = useDebouncedValue(text.trim(), 200, {
+    paused: shouldHoldComposingValue(text, isComposing),
+  });
   const [status, setStatus] = useState<StatusFilter>('all');
   const [zone, setZone] = useState<ZoneFilter>('all');
   const [sort, setSort] = useState<{ key: SortKey; dir: SortDirection }>({
@@ -331,7 +335,8 @@ const Books = () => {
               {visibleRows.map((book) => {
                 const robotZone = isRobotZoneLocation(book.location);
                 return (
-                  <tr key={book.barcode} className="group hover:bg-gray-50">
+                  // 제목 버튼의 누르는 영역(after)을 행 전체로 늘린다. 탭 정지는 제목 버튼 하나
+                  <tr key={book.barcode} className="group relative cursor-pointer hover:bg-gray-50">
                     <td className={cn(BODY_CELL, 'pl-4 lg:pl-5')}>
                       <div className="flex items-center gap-3">
                         <BookCover
@@ -345,7 +350,7 @@ const Books = () => {
                           <button
                             type="button"
                             onClick={() => setSelected(book)}
-                            className="line-clamp-2 rounded-xs text-left font-medium text-gray-900 hover:text-primary-700 hover:underline"
+                            className="line-clamp-2 rounded-xs text-left font-medium text-gray-900 group-hover:text-primary-700 group-hover:underline after:absolute after:inset-0 after:content-['']"
                           >
                             <Highlight text={book.title} query={query} />
                           </button>
@@ -361,7 +366,7 @@ const Books = () => {
                       </span>
                     </td>
                     <td className={BODY_CELL}>
-                      <div className="flex flex-col items-start gap-1">
+                      <div className="flex flex-col items-start gap-1 xl:flex-row xl:items-center xl:gap-2">
                         <span className="font-medium whitespace-nowrap text-gray-800 tabular-nums">
                           {book.location}
                         </span>
@@ -373,7 +378,14 @@ const Books = () => {
                       </div>
                     </td>
                     <td className={cn(BODY_CELL, COL_CALL, 'text-gray-600')}>
-                      {book.call_number || <span className="text-gray-400">없음</span>}
+                      {book.call_number || (
+                        <>
+                          <span aria-hidden="true" className="text-gray-500">
+                            —
+                          </span>
+                          <span className="sr-only">청구기호 없음</span>
+                        </>
+                      )}
                     </td>
                     <td className={cn(BODY_CELL, COL_BARCODE, 'font-mono text-xs text-gray-600')}>
                       {book.barcode}

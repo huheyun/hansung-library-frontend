@@ -72,14 +72,19 @@ export function useRobotGuide(book: Pick<Book, 'barcode' | 'title'>) {
     try {
       await postBookCancel({ id: book.barcode, requestId, timestamp: now() });
     } catch (err) {
+      // 실패하면 서버에서는 아직 안내 중일 수 있으므로 안내 상태로 되돌려 다시 취소할 수 있게 한다
+      // (active·requestId 를 유지해 시트를 닫을 때 언마운트 정리에서도 취소를 보낸다)
       console.error('안내 취소 전송 실패:', err);
-      toast.error('안내 취소 요청에 실패했습니다.');
-    } finally {
-      guideRef.current.active = false;
       if (mountedRef.current) {
-        setState('idle');
-        setRequestId(null);
+        toast.error('안내 취소 요청에 실패했습니다. 다시 시도해 주세요.');
+        setState('guiding');
       }
+      return;
+    }
+    guideRef.current.active = false;
+    if (mountedRef.current) {
+      setState('idle');
+      setRequestId(null);
     }
   }, [state, book.barcode, requestId, toast]);
 

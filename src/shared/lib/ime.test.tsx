@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
-import { isImeComposing, useComposition } from './ime';
+import { isImeComposing, shouldHoldComposingValue, useComposition } from './ime';
 
 describe('isImeComposing', () => {
   it('isComposing 또는 keyCode 229 면 조합 중', () => {
@@ -8,6 +8,17 @@ describe('isImeComposing', () => {
     expect(isImeComposing({ nativeEvent: { isComposing: false, keyCode: 229 } })).toBe(true);
     expect(isImeComposing({ isComposing: true })).toBe(true);
     expect(isImeComposing({ nativeEvent: { isComposing: false, keyCode: 13 } })).toBe(false);
+  });
+});
+
+describe('shouldHoldComposingValue', () => {
+  it('조합 중이고 끝 글자가 낱자모일 때만 기다린다 (초성 검색어는 예외)', () => {
+    expect(shouldHoldComposingValue('데ㅁ', true)).toBe(true);
+    expect(shouldHoldComposingValue('데미ㅏ', true)).toBe(true);
+    expect(shouldHoldComposingValue('데미안', true)).toBe(false);
+    expect(shouldHoldComposingValue('ㄷㅁㅇ', true)).toBe(false);
+    expect(shouldHoldComposingValue('python', true)).toBe(false);
+    expect(shouldHoldComposingValue('데ㅁ', false)).toBe(false);
   });
 });
 

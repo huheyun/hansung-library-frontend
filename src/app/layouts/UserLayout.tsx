@@ -13,7 +13,7 @@ const NAV = [
 
 const navLinkClass = ({ isActive }: { isActive: boolean }) =>
   cn(
-    'inline-flex h-9 items-center gap-1.5 rounded-lg px-3 text-sm font-medium transition-colors [&_svg]:size-4',
+    'inline-flex h-11 items-center gap-1.5 rounded-lg px-3 lg:h-9 text-sm font-medium transition-colors [&_svg]:size-4',
     isActive
       ? 'bg-primary-50 text-primary-800'
       : 'text-gray-600 hover:bg-gray-100 hover:text-gray-900',
@@ -64,7 +64,8 @@ export function UserLayout({ fullHeight = false }: UserLayoutProps) {
 
       {!fullHeight && (
         <footer className="mt-16 border-t border-gray-100 bg-gray-50">
-          <div className="container-page flex flex-col gap-3 py-8 text-sm text-gray-500 md:flex-row md:items-center md:justify-between">
+          {/* 1366px 미만에서는 떠 있는 상상챗 버튼이 푸터 링크를 가리지 않게 아래 여백을 둔다 */}
+          <div className="container-page flex flex-col gap-3 pt-8 pb-28 text-sm text-gray-500 md:flex-row md:items-center md:justify-between min-[1366px]:pb-8">
             <div>
               <p className="font-medium text-gray-700">한성대학교 학술정보관 도서 안내</p>
               <p className="mt-1 text-xs">
@@ -75,7 +76,7 @@ export function UserLayout({ fullHeight = false }: UserLayoutProps) {
               href={LIBRARY_HOMEPAGE_URL}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-1 self-start rounded-md font-medium text-gray-600 hover:text-gray-900 md:self-auto"
+              className="-mx-2 inline-flex h-11 items-center gap-1 self-start rounded-md px-2 font-medium lg:h-8 text-gray-600 hover:text-gray-900 md:self-auto"
             >
               학술정보관 홈페이지
               <ExternalLink aria-hidden="true" className="size-3.5" />

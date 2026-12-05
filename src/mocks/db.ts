@@ -7,6 +7,7 @@ import type {
   SearchSuggestion,
   ShelfLocation,
 } from '@/shared/api/types';
+import { getBookStatus } from '@/shared/lib/bookStatus';
 import { matchBook } from '@/shared/lib/searchMatch';
 import { isRobotZoneLocation } from '@/shared/lib/zones';
 import booksFixture from './fixtures/books.json';
@@ -19,7 +20,32 @@ import { generalBooks } from './fixtures/books.general';
  * - 테스트에서는 resetDb()로 매 테스트마다 초기 상태로 되돌린다
  */
 
-const initialBooks: Book[] = [...(booksFixture as Book[]), ...generalBooks];
+/**
+ * 원본 28권의 기준 상태 (데모 시작 시점)
+ * 원본 books.json 은 28권 모두 available:false(일부는 status 필드도 없음)로, 그대로 쓰면 스캔 전부터
+ * 대시보드·서가가 '책 없음 100%'로 보이고 이용자 검색의 로봇 안내도 빈 칸을 가리킨다.
+ * 그래서 "지난 점검에서 모두 제자리였다"는 기준 상태로 시작하고, 스캔 시뮬레이터가 누락·순서 오류·
+ * 위치 오류를 만든다. 서지 정보(바코드·제목·저자·위치·순서·표지)는 원본 그대로 둔다.
+ * status 는 플래그에서 다시 계산해 누락된 필드가 없게 한다(타입 단언 없이 Book 으로 맞춘다).
+ */
+const robotZoneBaseline: Book[] = booksFixture.map(
+  ({ barcode, title, author, location, position, call_number, image_url }) => {
+    const flags = { available: true, misplaced: false, 'wrong-location': false };
+    return {
+      barcode,
+      title,
+      author,
+      location,
+      position,
+      call_number,
+      image_url,
+      ...flags,
+      status: getBookStatus(flags),
+    };
+  },
+);
+
+const initialBooks: Book[] = [...robotZoneBaseline, ...generalBooks];
 
 /** 검색 기본/최대 개수 */
 export const SEARCH_DEFAULT_LIMIT = 30;

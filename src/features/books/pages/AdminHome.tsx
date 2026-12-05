@@ -6,9 +6,10 @@ import {
   LayoutGrid,
   Library,
   MessageCircle,
+  RotateCw,
   type LucideIcon,
 } from 'lucide-react';
-import { Card, CardHeader, PageHeader } from '@/shared/ui';
+import { Button, Card, CardHeader, EmptyState, PageHeader } from '@/shared/ui';
 import { useToast } from '@/shared/ui/toast';
 import ScanControls from '@/features/scan/components/ScanControls';
 import { useRobotStatusQuery, SCANNING_POLL_MS } from '@/features/scan/api/queries';
@@ -52,6 +53,8 @@ const AdminHome = () => {
     data: books,
     isPending,
     isError,
+    isFetching,
+    refetch,
   } = useBooksQuery({
     refetchInterval: isScanning ? SCANNING_POLL_MS * 2 : false,
   });
@@ -64,6 +67,29 @@ const AdminHome = () => {
     if (isError) toast.error('도서 목록을 불러오는데 실패했습니다.');
   }, [isError, toast]);
 
+  // 불러오기 실패를 '로봇 구역이 비어 있음(0권)'처럼 보이지 않게, 데이터가 없으면 KPI·칸별 상태 대신 오류를 보여준다
+  const loadFailed = isError && !books;
+  const loadError = (
+    <Card>
+      <EmptyState
+        tone="error"
+        icon={<LayoutGrid />}
+        title="도서 현황을 불러오지 못했습니다."
+        description="네트워크 상태를 확인한 뒤 다시 시도해 주세요."
+        action={
+          <Button
+            variant="secondary"
+            leftIcon={<RotateCw />}
+            loading={isFetching}
+            onClick={() => void refetch()}
+          >
+            다시 시도
+          </Button>
+        }
+      />
+    </Card>
+  );
+
   return (
     <div className="flex flex-col gap-6 lg:gap-8">
       <PageHeader
@@ -72,12 +98,16 @@ const AdminHome = () => {
         description="로봇 스캔 구역의 도서 상태와 스캔 진행을 한눈에 확인합니다."
       />
 
-      <KpiCards
-        counts={counts}
-        total={zone.length}
-        catalogTotal={books?.length ?? 0}
-        loading={isPending}
-      />
+      {loadFailed ? (
+        loadError
+      ) : (
+        <KpiCards
+          counts={counts}
+          total={zone.length}
+          catalogTotal={books?.length ?? 0}
+          loading={isPending}
+        />
+      )}
 
       <div className="grid items-start gap-4 lg:gap-6 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
         {/* 1280px 미만은 한 열(로봇 → 칸별 상태 → 검색 → 바로가기), 이상은 두 열 */}
@@ -86,12 +116,14 @@ const AdminHome = () => {
           <AdminSearch className="order-3" />
         </div>
         <div className="contents min-w-0 xl:flex xl:flex-col xl:gap-6">
-          <ShelfHealthList
-            className="order-2"
-            shelves={shelves}
-            currentLocation={isScanning ? (robot?.progress?.currentLocation ?? null) : null}
-            loading={isPending}
-          />
+          {!loadFailed && (
+            <ShelfHealthList
+              className="order-2"
+              shelves={shelves}
+              currentLocation={isScanning ? (robot?.progress?.currentLocation ?? null) : null}
+              loading={isPending}
+            />
+          )}
           <Card className="order-4">
             <CardHeader as="h2" title="바로가기" />
             <ul className="-mx-2 grid gap-1 md:grid-cols-2 xl:grid-cols-1">

@@ -26,7 +26,7 @@ export function ShelfHealthList({
         as="h2"
         icon={<LayoutGrid />}
         title="칸별 상태"
-        description="칸마다 제자리에 있는 책의 비율"
+        description="막대는 칸의 상태 분포, 숫자는 제자리에 있는 책의 비율"
         action={
           <Link
             to="/admin/book-shelf"
@@ -62,6 +62,7 @@ export function ShelfHealthList({
                     {issues > 0 ? (
                       <span className="mr-2 text-missing-fg">문제 {issues}권</span>
                     ) : null}
+                    <span className="text-gray-500">제자리 </span>
                     <span className="font-semibold text-gray-900">{ok}%</span>
                   </span>
                 </div>

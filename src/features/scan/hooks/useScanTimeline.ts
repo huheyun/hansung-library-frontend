@@ -29,22 +29,31 @@ export function resetScanTimeline() {
   setTimeline({ startedAt: null, finishedAt: null });
 }
 
-/** 로봇 상태 변화를 보고 스캔 시작·종료 시각을 기록한다 */
-export function useScanTimeline(status: RobotStatus | undefined): ScanTimeline {
+/**
+ * 관찰한 로봇 상태로 스캔 시작·종료 시각을 기록한다 (같은 상태를 여러 번 넘겨도 안전)
+ * 로봇 상태 쿼리(queryFn·스캔 시작/중지 응답)에서 직접 부르므로, 대시보드가 아닌 화면(서가·도서 목록)에서
+ * 스캔이 끝나도 그 시각이 기록된다.
+ */
+export function recordRobotStatus(status: RobotStatus | undefined): void {
+  const now = Date.now();
+  if (status === 'scanning' && (timeline.startedAt === null || timeline.finishedAt !== null)) {
+    setTimeline({ startedAt: now, finishedAt: null });
+  } else if (
+    status !== 'scanning' &&
+    status !== undefined &&
+    timeline.startedAt !== null &&
+    timeline.finishedAt === null
+  ) {
+    setTimeline({ ...timeline, finishedAt: now });
+  }
+}
+
+/** 스캔 시작·종료 시각. status 를 넘기면 렌더 시점의 상태도 함께 기록한다 */
+export function useScanTimeline(status?: RobotStatus): ScanTimeline {
   const current = useSyncExternalStore(subscribe, getSnapshot, getSnapshot);
 
   useEffect(() => {
-    const now = Date.now();
-    if (status === 'scanning' && (timeline.startedAt === null || timeline.finishedAt !== null)) {
-      setTimeline({ startedAt: now, finishedAt: null });
-    } else if (
-      status !== 'scanning' &&
-      status !== undefined &&
-      timeline.startedAt !== null &&
-      timeline.finishedAt === null
-    ) {
-      setTimeline({ ...timeline, finishedAt: now });
-    }
+    recordRobotStatus(status);
   }, [status]);
 
   return current;

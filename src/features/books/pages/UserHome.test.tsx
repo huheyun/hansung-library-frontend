@@ -28,6 +28,9 @@ function LocationProbe() {
       <button type="button" onClick={() => navigate(1)}>
         앞으로
       </button>
+      <button type="button" onClick={() => navigate('/')}>
+        홈으로
+      </button>
     </div>
   );
 }
@@ -91,13 +94,14 @@ describe('UserHome 입력 즉시 검색 (디바운스 · IME)', () => {
     expect(req.search).toEqual(['풍고집']);
   });
 
-  it('한글 조합 중에는 검색·자동완성 요청을 보내지 않고, 조합이 끝나면 검색한다', async () => {
+  it('한글 조합 중 끝 글자가 낱자모면 기다리고, 음절이 완성되면 조합이 끝나지 않아도 검색한다', async () => {
     const req = recordRequests();
     renderHome();
     const input = searchBox();
 
+    // 실제 IME 는 입력을 멈춰도 마지막 음절을 조합 중으로 둔다 → compositionEnd 를 보내지 않는다
     fireEvent.compositionStart(input);
-    for (const v of ['ㄷ', '데', '뎀', '데미', '데미아', '데미안']) {
+    for (const v of ['ㄷ', '데', '뎀', '데미', '데미ㅇ']) {
       fireEvent.change(input, { target: { value: v } });
     }
     await wait(600);
@@ -105,10 +109,11 @@ describe('UserHome 입력 즉시 검색 (디바운스 · IME)', () => {
     expect(req.suggest).toEqual([]);
     expect(locationText()).toBe('');
 
-    fireEvent.compositionEnd(input);
+    fireEvent.change(input, { target: { value: '데미안' } });
     await waitFor(() => expect(locationText()).toBe('?q=데미안'));
     expect(await screen.findByText('1건')).toBeInTheDocument();
     expect(req.search).toEqual(['데미안']);
+    expect(req.suggest).toEqual(['데미안']);
   });
 
   it('조합 중 Enter 는 글자 확정용이므로 검색하지 않는다', async () => {
@@ -122,6 +127,9 @@ describe('UserHome 입력 즉시 검색 (디바운스 · IME)', () => {
     await wait(50);
     expect(locationText()).toBe('');
     expect(req.search).toEqual([]);
+    // 디바운스 타이머가 남아 다음 테스트로 새지 않게 조합을 끝내고 입력을 비운다
+    fireEvent.compositionEnd(input);
+    fireEvent.change(input, { target: { value: '' } });
   });
 
   it('영문 1글자는 입력만으로는 검색하지 않는다 (초성·한글은 1글자부터)', async () => {
@@ -146,6 +154,19 @@ describe('UserHome URL 동기화', () => {
     expect(searchBox()).toHaveValue('풍고집');
     const list = await screen.findByRole('list', { name: '검색 결과 목록' });
     expect(within(list).getAllByRole('listitem')).toHaveLength(2);
+  });
+
+  it('상단 링크처럼 / 로 이동(PUSH)하면 입력창도 비운다', async () => {
+    const user = userEvent.setup();
+    renderHome('/?q=파이썬');
+    expect(searchBox()).toHaveValue('파이썬');
+
+    await user.click(screen.getByRole('button', { name: '홈으로' }));
+    expect(locationText()).toBe('');
+    expect(searchBox()).toHaveValue('');
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('찾는 책');
+    await wait(400);
+    expect(locationText()).toBe('');
   });
 
   it('?category= 로 분류를 고르고, 분류 버튼이 URL 을 바꾼다', async () => {

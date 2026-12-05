@@ -13,6 +13,22 @@ export function getBookStatus(
   return 'not-available';
 }
 
+/**
+ * status 필드가 있으면 그것을, 없으면 플래그(available 등)로 판정한다.
+ * 둘 다 없으면(플래그 없는 챗봇 추천 등) undefined — 상태를 알 수 없음
+ */
+export function resolveBookStatus(
+  book: { status?: BookStatus } & Partial<Pick<Book, 'available' | 'misplaced' | 'wrong-location'>>,
+): BookStatus | undefined {
+  if (book.status) return book.status;
+  if (book.available === undefined) return undefined;
+  return getBookStatus({
+    available: book.available,
+    misplaced: book.misplaced ?? false,
+    'wrong-location': book['wrong-location'] ?? false,
+  });
+}
+
 /** 도서 상태 표시 정보 (라벨·설명). 색은 theme.css 의 상태 토큰(available/missing/misplaced/wrong-location)을 쓴다 */
 export const BOOK_STATUS_META: Record<
   BookStatus,

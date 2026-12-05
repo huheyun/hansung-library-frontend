@@ -124,6 +124,8 @@ describe('scanSimulator (가짜 타이머)', () => {
   });
 
   it('중단하면 남은 칸은 건너뛰고 complete', () => {
+    const rest = (books: Book[]) => books.filter((b) => b.location !== '1F-a-1');
+    const initial = structuredClone(rest(robotZoneBooks()));
     startScanSimulation();
     vi.advanceTimersByTime(SHELF_MS);
     stopScanSimulation();
@@ -133,11 +135,7 @@ describe('scanSimulator (가짜 타이머)', () => {
 
     vi.advanceTimersByTime(SHELF_MS * 10);
     // 1F-a-2 이후 칸은 초기 상태 그대로
-    expect(
-      robotZoneBooks()
-        .filter((b) => b.location !== '1F-a-1')
-        .every((b) => !b.available),
-    ).toBe(true);
+    expect(rest(robotZoneBooks())).toEqual(initial);
   });
 });
 

@@ -4,7 +4,7 @@ import { ArrowRight, Clock, MessageCircle, X } from 'lucide-react';
 import type { Book, SearchSuggestion } from '@/shared/api';
 import { BOOK_CATEGORIES } from '@/shared/lib/categories';
 import { cn } from '@/shared/lib/cn';
-import { useComposition } from '@/shared/lib/ime';
+import { shouldHoldComposingValue, useComposition } from '@/shared/lib/ime';
 import { useDebouncedValue } from '@/shared/lib/useDebouncedValue';
 import { buttonVariants } from '@/shared/ui';
 import ChatButton from '@/features/chat/components/ChatButton';
@@ -38,16 +38,17 @@ function readView(): ResultView {
 }
 
 const chipClass =
-  'inline-flex h-8 items-center gap-1.5 rounded-full border border-gray-200 bg-white px-3 text-sm text-gray-700 transition-colors hover:border-gray-300 hover:bg-gray-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-500';
+  'inline-flex h-10 items-center gap-1.5 rounded-full border lg:h-8 border-gray-200 bg-white px-3 text-sm text-gray-700 transition-colors hover:border-gray-300 hover:bg-gray-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-500';
 
 /**
  * 사용자 홈 (도서 검색)
  *
  * 상태의 단일 출처는 URL 이다: ?q=검색어&category=분류
- * - 입력 즉시 검색: 입력값을 250ms 디바운스(한글 조합 중에는 멈춤)한 뒤 URL 에 쓴다.
+ * - 입력 즉시 검색: 입력값을 250ms 디바운스한 뒤 URL 에 쓴다. 한글 조합 중에는 끝 글자가 낱자모인
+ *   덜 만들어진 값('데ㅁ')만 건너뛴다(IME 는 멈춰도 마지막 음절을 조합 중으로 두기 때문).
  *   처음 검색은 기록을 쌓고(push), 이어서 고쳐 쓰는 동안은 교체(replace)해 뒤로 가기가 자연스럽다.
  * - Enter·후보 선택·분류 변경은 디바운스를 기다리지 않고 바로 URL 에 쓴다(push).
- * - 뒤로/앞으로 가기(POP)로 URL 이 바뀌면 입력창도 그 값으로 되돌린다.
+ * - 뒤로/앞으로 가기나 다른 링크로 URL 의 q 가 바뀌면 입력창도 그 값으로 맞춘다.
  */
 const UserHome = () => {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -57,13 +58,18 @@ const UserHome = () => {
 
   const [input, setInput] = useState(urlQ);
   const { isComposing, compositionProps } = useComposition();
-  const debounced = useDebouncedValue(input, SEARCH_DEBOUNCE_MS, { paused: isComposing });
+  const debounced = useDebouncedValue(input, SEARCH_DEBOUNCE_MS, {
+    paused: shouldHoldComposingValue(input, isComposing),
+  });
 
-  // 뒤로/앞으로 가기: URL → 입력창 (렌더 중 파생 상태 갱신)
+  // URL → 입력창 (렌더 중 파생 상태 갱신)
+  // - 뒤로/앞으로 가기(POP)는 항상 따른다.
+  // - 그 밖의 이동(상단 '검색'·로고 링크로 '/' PUSH 등)은 이 화면이 쓴 값(디바운스 값)과 다를 때만 따른다.
+  //   이 화면이 직접 쓴 q 는 디바운스 값과 같으므로, 입력 중인 글자를 덮어쓰지 않는다.
   const [prevUrlQ, setPrevUrlQ] = useState(urlQ);
   if (prevUrlQ !== urlQ) {
     setPrevUrlQ(urlQ);
-    if (navigationType === 'POP') setInput(urlQ);
+    if (navigationType === 'POP' || urlQ.trim() !== debounced.trim()) setInput(urlQ);
   }
 
   const recent = useRecentSearches();
@@ -111,7 +117,7 @@ const UserHome = () => {
   }, [debounced]);
 
   const results = useSearchResults(urlQ, { category });
-  const suggestionsQuery = useSearchSuggestions(debounced, !isComposing);
+  const suggestionsQuery = useSearchSuggestions(debounced, true);
   const popular = usePopularBooks(POPULAR_LIMIT);
 
   const searching = urlQ.trim() !== '' || Boolean(category);
@@ -162,6 +168,10 @@ const UserHome = () => {
 
   const isUpdating = results.isFetching && results.isPlaceholderData;
 
+  // 지금 보이는 결과가 어느 검색어의 결과인지 (이전 결과를 유지하는 동안 제목·하이라이트를 그 검색어로 둔다)
+  const [shownQ, setShownQ] = useState(urlQ);
+  if (results.data && !results.isPlaceholderData && shownQ !== urlQ) setShownQ(urlQ);
+
   // 결과가 적으면 아래 빈 공간에 인기 도서를 몇 권 보여 준다
   const related = useMemo(() => {
     if (results.isPending || isUpdating || books.length === 0 || books.length > 4) return [];
@@ -181,7 +191,7 @@ const UserHome = () => {
       >
         <div className="container-page">
           {/* 검색 중에는 결과 열(분류 필터 오른쪽)에 맞춰 정렬한다. 입력창이 다시 마운트되지 않도록 같은 자리를 유지한다 */}
-          <div className={searching ? 'lg:ml-[15rem] lg:max-w-3xl' : 'mx-auto max-w-2xl'}>
+          <div className={searching ? 'lg:ml-[15rem]' : 'mx-auto max-w-2xl'}>
             {searching ? (
               <h1 id="home-title" className="sr-only">
                 도서 검색
@@ -226,7 +236,7 @@ const UserHome = () => {
                       {recent.items.map((q) => (
                         <li
                           key={q}
-                          className="inline-flex h-8 items-center rounded-full border border-gray-200 bg-white text-sm text-gray-700"
+                          className="inline-flex h-10 items-center rounded-full border border-gray-200 bg-white text-sm text-gray-700 lg:h-8"
                         >
                           <button
                             type="button"
@@ -239,7 +249,7 @@ const UserHome = () => {
                             type="button"
                             aria-label={`최근 검색어 ${q} 삭제`}
                             onClick={() => recent.remove(q)}
-                            className="mr-1 inline-flex size-6 items-center justify-center rounded-full text-gray-400 hover:bg-gray-100 hover:text-gray-700 focus-visible:outline-2 focus-visible:outline-primary-500"
+                            className="mr-1 inline-flex size-8 items-center justify-center rounded-full lg:size-6 text-gray-400 hover:bg-gray-100 hover:text-gray-700 focus-visible:outline-2 focus-visible:outline-primary-500"
                           >
                             <X aria-hidden="true" className="size-3.5" />
                           </button>
@@ -249,7 +259,7 @@ const UserHome = () => {
                     <button
                       type="button"
                       onClick={recent.clear}
-                      className="ml-1 rounded-sm text-xs text-gray-500 underline-offset-2 hover:text-gray-800 hover:underline focus-visible:outline-2 focus-visible:outline-primary-500"
+                      className="ml-1 inline-flex h-10 items-center rounded-sm px-1 text-xs text-gray-500 underline-offset-2 lg:h-auto hover:text-gray-800 hover:underline focus-visible:outline-2 focus-visible:outline-primary-500"
                     >
                       전체 삭제
                     </button>
@@ -286,7 +296,7 @@ const UserHome = () => {
           />
           <div className="min-w-0">
             <SearchResults
-              query={urlQ}
+              query={results.isPlaceholderData ? shownQ : urlQ}
               category={category}
               books={books}
               total={total}
@@ -307,10 +317,11 @@ const UserHome = () => {
             />
             {related.length > 0 && (
               <section aria-labelledby="related-title" className="mt-12">
-                <h2 id="related-title" className="text-base font-semibold text-gray-900">
-                  많이 찾는 책
+                {/* 검색 결과보다 눈에 띄지 않게 작은 제목·작은 표지로 둔다 */}
+                <h2 id="related-title" className="text-sm font-medium text-gray-500">
+                  이런 책도 많이 찾아요
                 </h2>
-                <ul className="-mx-2 mt-3 grid grid-cols-3 gap-x-3 gap-y-5 md:grid-cols-5">
+                <ul className="-mx-2 mt-3 grid grid-cols-4 gap-x-2 gap-y-4 md:grid-cols-6 xl:grid-cols-7">
                   {related.map((book) => (
                     <li key={book.barcode}>
                       <BookGridCard book={book} query="" onSelect={() => openBook(book)} />

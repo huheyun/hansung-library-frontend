@@ -90,16 +90,26 @@ interface DonePayload {
   requestId?: string;
 }
 
-/** 서버가 준 books 중 필수 필드(barcode·title)가 있는 항목만 쓴다 */
+/**
+ * 서버가 준 books 중 필수 필드(barcode·title)가 있는 항목만 쓴다.
+ * 화면이 문자열로 다루는 author·location 은 빠져 있으면 빈 문자열로 채운다
+ * (상세 시트의 위치 판정 등이 undefined 에서 죽지 않게).
+ */
 export function normalizeBooks(value: unknown): ChatBookRef[] | undefined {
   if (!Array.isArray(value)) return undefined;
-  const books = value.filter(
-    (b): b is ChatBookRef =>
-      typeof b === 'object' &&
-      b !== null &&
-      typeof (b as ChatBookRef).barcode === 'string' &&
-      typeof (b as ChatBookRef).title === 'string',
-  );
+  const books = value
+    .filter(
+      (b): b is Partial<ChatBookRef> & Pick<ChatBookRef, 'barcode' | 'title'> =>
+        typeof b === 'object' &&
+        b !== null &&
+        typeof (b as ChatBookRef).barcode === 'string' &&
+        typeof (b as ChatBookRef).title === 'string',
+    )
+    .map((b): ChatBookRef => ({
+      ...b,
+      author: typeof b.author === 'string' ? b.author : '',
+      location: typeof b.location === 'string' ? b.location : '',
+    }));
   return books.length > 0 ? books : undefined;
 }
 

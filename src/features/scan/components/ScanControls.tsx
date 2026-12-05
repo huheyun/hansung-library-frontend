@@ -223,7 +223,7 @@ const ScanControls = ({ className }: ScanControlsProps) => {
           </Button>
           <Button
             variant="secondary"
-            leftIcon={<Square />}
+            leftIcon={<Square fill="currentColor" />}
             onClick={handleStopScan}
             disabled={!isScanning || stopMutation.isPending}
           >

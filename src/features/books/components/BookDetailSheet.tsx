@@ -2,7 +2,7 @@ import { useRef, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { Bot, MapPin, Navigation, Search, X } from 'lucide-react';
 import type { Book, BookStatus, ChatBookRef } from '@/shared/api';
-import { BOOK_STATUS_META } from '@/shared/lib/bookStatus';
+import { BOOK_STATUS_META, resolveBookStatus } from '@/shared/lib/bookStatus';
 import { KDC_CLASS_NAMES, kdcMainClass } from '@/shared/lib/categories';
 import { formatLocation, isRobotZoneLocation } from '@/shared/lib/zones';
 import {
@@ -17,7 +17,8 @@ import {
 import { useRobotGuide } from '../hooks/useRobotGuide';
 
 /** 상세 시트가 받는 도서 정보: 검색·서가의 Book 과 챗봇 추천의 ChatBookRef 를 모두 받는다 */
-export type BookDetailData = ChatBookRef & Partial<Pick<Book, 'position' | 'loanCount'>>;
+export type BookDetailData = ChatBookRef &
+  Partial<Pick<Book, 'position' | 'loanCount' | 'available' | 'misplaced' | 'wrong-location'>>;
 
 /**
  * - user: 이용자 화면(홈 검색·상상챗). 이용자 관점 상태 문구 + '로봇으로 위치 안내'
@@ -61,7 +62,7 @@ function BookDetailBody({
   mode: BookDetailMode;
   children?: ReactNode;
 }) {
-  const status = book.status;
+  const status = resolveBookStatus(book);
   const statusText = status && (mode === 'user' ? USER_STATUS[status] : BOOK_STATUS_META[status]);
   const mainClass = kdcMainClass(book.kdc);
   const categoryLabel = book.category ?? (mainClass ? KDC_CLASS_NAMES[mainClass] : undefined);
@@ -167,7 +168,10 @@ function UserBookDetailSheet({
 }) {
   const guide = useRobotGuide(book);
   const guideButtonRef = useRef<HTMLButtonElement>(null);
+  const closeButtonRef = useRef<HTMLButtonElement>(null);
   const guiding = guide.state === 'guiding' || guide.state === 'cancelling';
+  // 서가에 없는 책은 로봇이 빈 칸으로 안내하게 되므로 안내를 막는다 (진행 중인 안내는 취소할 수 있게 둔다)
+  const notOnShelf = resolveBookStatus(book) === 'not-available' && !guiding;
 
   return (
     <Sheet
@@ -177,10 +181,27 @@ function UserBookDetailSheet({
       }}
       title={book.title}
       description={book.author}
-      initialFocusRef={guideButtonRef}
+      initialFocusRef={notOnShelf ? closeButtonRef : guideButtonRef}
       footer={
         <div className="flex w-full flex-col gap-2">
-          {guiding ? (
+          {notOnShelf ? (
+            <>
+              <p className="flex items-start gap-2 rounded-lg bg-gray-50 px-3 py-2.5 text-sm text-gray-600">
+                <Navigation aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-gray-400" />
+                지금은 서가에 없는 책이라 로봇 위치 안내를 할 수 없어요.
+              </p>
+              {searchLink && <SearchLink title={book.title} />}
+              <Button
+                ref={closeButtonRef}
+                variant="secondary"
+                size="lg"
+                fullWidth
+                onClick={onClose}
+              >
+                닫기
+              </Button>
+            </>
+          ) : guiding ? (
             <Button
               ref={guideButtonRef}
               variant="secondary"
@@ -206,7 +227,7 @@ function UserBookDetailSheet({
               로봇으로 위치 안내
             </Button>
           )}
-          {searchLink && <SearchLink title={book.title} />}
+          {searchLink && !notOnShelf && <SearchLink title={book.title} />}
         </div>
       }
     >

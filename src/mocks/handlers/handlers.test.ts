@@ -17,7 +17,22 @@ import booksFixture from '@/mocks/fixtures/books.json';
 describe('MSW 목 핸들러', () => {
   it('GET /api/books: 원본 28권(로봇 구역) + 일반 서가 도서를 반환한다', async () => {
     const books = await getBooks();
-    expect(books.slice(0, 28)).toEqual(booksFixture);
+    // 서지 정보는 원본 그대로, 상태는 기준 상태(모두 제자리)로 시작한다
+    expect(books.slice(0, 28)).toEqual(
+      booksFixture.map((b) => ({
+        barcode: b.barcode,
+        title: b.title,
+        author: b.author,
+        location: b.location,
+        position: b.position,
+        call_number: b.call_number,
+        image_url: b.image_url,
+        available: true,
+        misplaced: false,
+        'wrong-location': false,
+        status: 'available',
+      })),
+    );
     expect(books.length).toBeGreaterThanOrEqual(28 + 100);
     expect(books.length).toBeLessThanOrEqual(28 + 150);
     expect(books[0]).toMatchObject({ barcode: '0266912', location: '1F-a-1' });

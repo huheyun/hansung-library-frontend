@@ -47,11 +47,11 @@ describe('스캔 흐름 (로봇 카드 + 서가 상태, MSW)', () => {
   it('스캔 시작 → 칸별 진행 표시 → 완료 시 토스트와 함께 서가 상태가 갱신된다', async () => {
     const { user } = setup();
 
-    // 초기: 모든 책 '책 없음', 로봇 대기
+    // 초기: 기준 상태(지난 점검에서 모두 제자리), 로봇 대기
     expect(await screen.findByRole('heading', { name: '1F-a-4' })).toBeInTheDocument();
     expect(robotBadge()).toHaveTextContent('대기');
-    expect(countOf('책 있음')).toBe(0);
-    expect(countOf('책 없음')).toBe(28);
+    expect(countOf('책 있음')).toBe(28);
+    expect(countOf('책 없음')).toBe(0);
 
     await user.click(screen.getByRole('button', { name: '스캔 시작' }));
 
@@ -69,15 +69,21 @@ describe('스캔 흐름 (로봇 카드 + 서가 상태, MSW)', () => {
     expect(firstShelf).toHaveAttribute('aria-busy', 'true');
     expect(within(firstShelf).getByText('스캔 중')).toBeInTheDocument();
 
-    // 첫 칸 완료 → 1 / 4, 1F-a-1 의 7권이 '책 있음'으로 실시간 반영 + 바뀐 책 강조
+    // 첫 칸 완료 → 1 / 4. 1F-a-1 은 그대로 제자리라 바뀐 책이 없다
     await advance(SHELF_MS + 1000);
     expect(screen.getAllByText('1 / 4 칸 완료')).toHaveLength(2);
-    expect(countOf('책 있음')).toBe(7);
-    expect(document.querySelectorAll('[data-changed]')).toHaveLength(7);
+    expect(countOf('책 있음')).toBe(28);
+    expect(document.querySelectorAll('[data-changed]')).toHaveLength(0);
 
-    // 나머지 칸 완료
-    await advance(SHELF_MS * 3 + 1000);
+    // 나머지 칸 완료 → 상태가 바뀐 책은 칸이 끝날 때마다 실시간으로 강조된다
+    let highlighted = 0;
+    for (let i = 0; i < 3; i++) {
+      await advance(SHELF_MS);
+      highlighted = Math.max(highlighted, document.querySelectorAll('[data-changed]').length);
+    }
+    await advance(1000);
     expect(await screen.findByText('스캔 완료! 도서 상태가 갱신되었습니다.')).toBeInTheDocument();
+    expect(highlighted).toBeGreaterThan(0);
     expect(robotBadge()).toHaveTextContent('완료');
     expect(screen.getByTestId('last-scan')).toHaveTextContent('4 / 4 칸');
     expect(screen.queryByRole('progressbar')).not.toBeInTheDocument();
@@ -108,8 +114,11 @@ describe('스캔 흐름 (로봇 카드 + 서가 상태, MSW)', () => {
     expect(screen.getByRole('button', { name: '스캔 시작' })).toBeEnabled();
 
     // 직접 종료했으므로 '스캔 완료' 토스트는 없고, 남은 칸은 더 이상 갱신되지 않음
+    const availableAfterStop = countOf('책 있음');
     await advance(SHELF_MS * 4);
     expect(screen.queryByText('스캔 완료! 도서 상태가 갱신되었습니다.')).not.toBeInTheDocument();
-    expect(countOf('책 있음')).toBe(7);
+    expect(countOf('책 있음')).toBe(availableAfterStop);
+    // 스캔하지 않은 3칸(21권)은 기준 상태(모두 제자리) 그대로
+    expect(availableAfterStop).toBeGreaterThanOrEqual(21);
   });
 });

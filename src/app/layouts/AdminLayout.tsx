@@ -137,7 +137,7 @@ export function AdminLayout() {
             />
             <NavLink
               to="/"
-              className="inline-flex h-9 items-center gap-1.5 rounded-lg px-3 text-sm font-medium text-gray-600 hover:bg-gray-100 hover:text-gray-900"
+              className="inline-flex h-11 items-center gap-1.5 rounded-lg px-3 text-sm font-medium text-gray-600 hover:bg-gray-100 hover:text-gray-900"
             >
               <ArrowLeft aria-hidden="true" className="size-4" />
               사용자 화면
@@ -145,7 +145,7 @@ export function AdminLayout() {
             <button
               type="button"
               onClick={logout}
-              className="inline-flex h-9 items-center gap-1.5 rounded-lg px-3 text-sm font-medium text-gray-600 hover:bg-gray-100 hover:text-gray-900"
+              className="inline-flex h-11 items-center gap-1.5 rounded-lg px-3 text-sm font-medium text-gray-600 hover:bg-gray-100 hover:text-gray-900"
             >
               <LogOut aria-hidden="true" className="size-4" />
               로그아웃
