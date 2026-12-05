@@ -166,10 +166,32 @@ export interface ChatUsage {
   total_tokens?: number;
 }
 
+/**
+ * 답변 속 추천·안내 도서 (데모 확장, 선택 필드)
+ * 원본 백엔드에는 없으며, 있으면 화면이 표지 카드로 보여 준다.
+ */
+export interface ChatBookRef {
+  barcode: Barcode;
+  title: string;
+  author: string;
+  location: ShelfLocation;
+  call_number?: string;
+  status?: BookStatus;
+  publisher?: string;
+  year?: number;
+  kdc?: string;
+  category?: string;
+  image_url?: string;
+  /** 추천 이유 (한 줄) */
+  reason?: string;
+}
+
 /** POST /api/chat 응답 */
 export interface ChatResponse {
   answer: string;
   sources: ChatSource[];
+  /** 추천 도서 (선택, 데모 확장) */
+  books?: ChatBookRef[];
   usage?: ChatUsage;
   requestId: string;
 }
