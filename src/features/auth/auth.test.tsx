@@ -33,7 +33,7 @@ describe('관리자 인증 흐름', () => {
     renderAt('/admin/books');
 
     // 인증 UI 는 /admin/auth 한 곳에서만 보여준다 (ProtectedRoute 자체 모달 없음)
-    const input = await screen.findByLabelText('관리자 코드 입력');
+    const input = await screen.findByLabelText('관리자 코드');
     expect(currentPath()).toBe('/admin/auth');
     expect(screen.getAllByRole('heading', { name: /관리자 인증/ })).toHaveLength(1);
     // 데모 모드 코드 힌트
@@ -53,7 +53,7 @@ describe('관리자 인증 흐름', () => {
     const user = userEvent.setup();
     renderAt('/admin');
 
-    const input = await screen.findByLabelText('관리자 코드 입력');
+    const input = await screen.findByLabelText('관리자 코드');
     await user.type(input, '9999-wrong');
     await user.click(screen.getByRole('button', { name: '확인' }));
 
@@ -74,7 +74,7 @@ describe('관리자 인증 흐름', () => {
     );
     renderAt('/admin/auth');
 
-    await screen.findByLabelText('관리자 코드 입력');
+    await screen.findByLabelText('관리자 코드');
     await user.click(screen.getByRole('button', { name: '확인' }));
 
     expect(await screen.findByRole('alert')).toHaveTextContent('관리자 코드를 입력하세요.');
@@ -86,7 +86,7 @@ describe('관리자 인증 흐름', () => {
     server.use(http.post('*/api/admin/login', () => HttpResponse.error()));
     renderAt('/admin/auth');
 
-    await user.type(await screen.findByLabelText('관리자 코드 입력'), DEMO_ADMIN_CODE);
+    await user.type(await screen.findByLabelText('관리자 코드'), DEMO_ADMIN_CODE);
     await user.click(screen.getByRole('button', { name: '확인' }));
 
     expect(await screen.findByRole('alert')).toHaveTextContent('인증 서버에 연결할 수 없습니다');
@@ -102,7 +102,7 @@ describe('관리자 인증 흐름', () => {
     );
     renderAt('/admin/auth');
 
-    await user.type(await screen.findByLabelText('관리자 코드 입력'), DEMO_ADMIN_CODE);
+    await user.type(await screen.findByLabelText('관리자 코드'), DEMO_ADMIN_CODE);
     await user.click(screen.getByRole('button', { name: '확인' }));
 
     expect(await screen.findByRole('alert')).toHaveTextContent(
@@ -122,7 +122,7 @@ describe('관리자 인증 흐름', () => {
     const user = userEvent.setup();
     renderAt('/');
     await user.click(await screen.findByRole('link', { name: '관리자' }));
-    expect(await screen.findByLabelText('관리자 코드 입력')).toBeInTheDocument();
+    expect(await screen.findByLabelText('관리자 코드')).toBeInTheDocument();
     expect(currentPath()).toBe('/admin/auth');
   });
 
