@@ -1,111 +1,121 @@
-import { useEffect, useState } from 'react';
-import { PageHeader } from '@/shared/ui/PageHeader';
-import SearchBar from '../components/SearchBar';
-import ScanControls from '@/features/scan/components/ScanControls';
-import BookCard from '../components/BookCard';
-import { useBookSearch } from '../hooks/useBookSearch';
+import { useEffect, useMemo } from 'react';
+import { Link } from 'react-router-dom';
+import {
+  ChevronRight,
+  Home,
+  LayoutGrid,
+  Library,
+  MessageCircle,
+  type LucideIcon,
+} from 'lucide-react';
+import { Card, CardHeader, PageHeader } from '@/shared/ui';
 import { useToast } from '@/shared/ui/toast';
-import './AdminHome.css';
+import ScanControls from '@/features/scan/components/ScanControls';
+import { useRobotStatusQuery, SCANNING_POLL_MS } from '@/features/scan/api/queries';
+import { countByStatus, groupByLocation, robotZoneBooks } from '@/features/shelf/lib/shelfStatus';
+import { useBooksQuery } from '../api/queries';
+import { AdminSearch } from '../admin/AdminSearch';
+import { KpiCards } from '../admin/KpiCards';
+import { ShelfHealthList } from '../admin/ShelfHealthList';
+
+interface QuickLink {
+  to: string;
+  label: string;
+  description: string;
+  icon: LucideIcon;
+}
+
+const QUICK_LINKS: readonly QuickLink[] = [
+  {
+    to: '/admin/book-shelf',
+    label: '서가 상태',
+    description: '칸별 책 위치와 오류',
+    icon: LayoutGrid,
+  },
+  { to: '/admin/books', label: '도서 목록', description: '전체 소장 도서 표', icon: Library },
+  { to: '/chat', label: '상상챗', description: '도서 추천 챗봇', icon: MessageCircle },
+  { to: '/', label: '사용자 화면', description: '이용자 검색 홈', icon: Home },
+];
 
 /**
- * 관리자 메인 페이지 컴포넌트
- * ProtectedRoute에서 인증을 처리하므로, 이 컴포넌트는 별도 인증 로직이 없습니다.
- * 검색은 사용자 홈과 같은 useBookSearch(TanStack Query)를 쓴다.
+ * 관리자 대시보드
+ * - KPI: 로봇 구역 도서 상태별 권수·비율
+ * - 로봇 스캔 카드(시작/중지, 진행률, 마지막 스캔 요약) + 칸별 상태
+ * - 도서 검색(입력 즉시) + 바로가기
+ * 인증은 ProtectedRoute 가 처리한다.
  */
 const AdminHome = () => {
   const toast = useToast();
-  // 제출된 검색어 (null 이면 아직 검색하지 않음)
-  const [submittedQuery, setSubmittedQuery] = useState<string | null>(null);
+  const { data: robot } = useRobotStatusQuery();
+  const isScanning = robot?.status === 'scanning';
+  const {
+    data: books,
+    isPending,
+    isError,
+  } = useBooksQuery({
+    refetchInterval: isScanning ? SCANNING_POLL_MS * 2 : false,
+  });
 
-  const search = useBookSearch(submittedQuery);
-  const hasSearched = submittedQuery !== null;
-  // 첫 로드에만 스피너를 보인다. 스캔 중 ['books'] 무효화로 생기는 백그라운드 재요청 때는
-  // 기존 결과를 유지해야 BookCard(안내 모달 포함)가 언마운트되지 않는다.
-  const isSearching = search.isPending && search.isFetching;
-  const searchResults = search.data?.items ?? [];
-  const searchTotal = search.data?.total ?? 0;
+  const zone = useMemo(() => robotZoneBooks(books ?? []), [books]);
+  const counts = useMemo(() => countByStatus(zone), [zone]);
+  const shelves = useMemo(() => groupByLocation(zone), [zone]);
 
-  // 검색 실패 시 토스트 안내 (요청이 실패할 때마다 한 번)
-  const { isError: isSearchError, errorUpdatedAt } = search;
   useEffect(() => {
-    if (isSearchError) {
-      toast.error('검색 중 오류가 발생했습니다. 다시 시도해 주세요.');
-    }
-  }, [isSearchError, errorUpdatedAt, toast]);
-
-  // 도서 검색 (같은 검색어를 다시 제출하면 새로 요청)
-  const handleSearch = (query: string) => {
-    if (query === submittedQuery) {
-      void search.refetch();
-      return;
-    }
-    setSubmittedQuery(query);
-  };
-
-  // 검색 결과 초기화
-  const handleClearSearch = () => {
-    setSubmittedQuery(null);
-  };
+    if (isError) toast.error('도서 목록을 불러오는데 실패했습니다.');
+  }, [isError, toast]);
 
   return (
-    <div className="admin-home-page">
-      <PageHeader title="대시보드" description="도서 검색과 로봇 서가 스캔을 관리합니다." />
+    <div className="flex flex-col gap-6 lg:gap-8">
+      <PageHeader
+        className="mb-0 lg:mb-0"
+        title="대시보드"
+        description="로봇 스캔 구역의 도서 상태와 스캔 진행을 한눈에 확인합니다."
+      />
 
-      <div className="admin-main-content">
-        {/* 검색 섹션 */}
-        <section className="search-section">
-          <SearchBar onSearch={handleSearch} disabled={isSearching} />
+      <KpiCards
+        counts={counts}
+        total={zone.length}
+        catalogTotal={books?.length ?? 0}
+        loading={isPending}
+      />
 
-          {hasSearched && (
-            <button className="clear-results-button" onClick={handleClearSearch}>
-              검색 결과 지우기
-            </button>
-          )}
-        </section>
-
-        {/* 검색 결과 표시 섹션 */}
-        <section className="search-results-section">
-          {isSearching && (
-            <div className="loading-container">
-              <div className="loading-spinner"></div>
-              <p>검색 중...</p>
-            </div>
-          )}
-
-          {!isSearching && hasSearched && search.isError && (
-            <div className="results-container search-error" role="alert">
-              <p>검색 결과를 불러오지 못했습니다.</p>
-              <button type="button" className="retry-button" onClick={() => void search.refetch()}>
-                다시 시도
-              </button>
-            </div>
-          )}
-
-          {!isSearching && hasSearched && !search.isError && (
-            <div className="results-container">
-              {searchResults.length > 0 ? (
-                <>
-                  <h3 className="results-title">검색 결과 ({searchTotal}건)</h3>
-                  <div className="book-cards-grid">
-                    {searchResults.map((book, index) => (
-                      <BookCard key={`${book.barcode}-${index}`} book={book} />
-                    ))}
-                  </div>
-                </>
-              ) : (
-                <div className="no-results">
-                  <p>책을 찾을 수 없습니다.</p>
-                  <p>다른 검색어를 시도해보세요.</p>
-                </div>
-              )}
-            </div>
-          )}
-        </section>
-
-        {/* 스캔 제어 섹션 */}
-        <section className="scan-section">
+      <div className="grid items-start gap-4 lg:gap-6 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+        <div className="flex min-w-0 flex-col gap-4 lg:gap-6">
           <ScanControls />
-        </section>
+          <AdminSearch />
+        </div>
+        <div className="flex min-w-0 flex-col gap-4 lg:gap-6">
+          <ShelfHealthList
+            shelves={shelves}
+            currentLocation={isScanning ? (robot?.progress?.currentLocation ?? null) : null}
+            loading={isPending}
+          />
+          <Card>
+            <CardHeader as="h2" title="바로가기" />
+            <ul className="-mx-2 grid gap-1 md:grid-cols-2 xl:grid-cols-1">
+              {QUICK_LINKS.map(({ to, label, description, icon: Icon }) => (
+                <li key={to}>
+                  <Link
+                    to={to}
+                    className="group flex items-center gap-3 rounded-lg px-2 py-2.5 transition-colors hover:bg-gray-50"
+                  >
+                    <span
+                      aria-hidden="true"
+                      className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-gray-100 text-gray-600 group-hover:bg-primary-50 group-hover:text-primary-700"
+                    >
+                      <Icon className="size-[1.125rem]" />
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block text-sm font-medium text-gray-900">{label}</span>
+                      <span className="block truncate text-xs text-gray-500">{description}</span>
+                    </span>
+                    <ChevronRight aria-hidden="true" className="size-4 text-gray-400" />
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </Card>
+        </div>
       </div>
     </div>
   );
