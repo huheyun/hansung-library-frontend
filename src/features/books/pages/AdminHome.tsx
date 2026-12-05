@@ -19,7 +19,9 @@ const AdminHome = () => {
 
   const search = useBookSearch(submittedQuery);
   const hasSearched = submittedQuery !== null;
-  const isSearching = search.isFetching;
+  // 첫 로드에만 스피너를 보인다. 스캔 중 ['books'] 무효화로 생기는 백그라운드 재요청 때는
+  // 기존 결과를 유지해야 BookCard(안내 모달 포함)가 언마운트되지 않는다.
+  const isSearching = search.isPending && search.isFetching;
   const searchResults = search.data ?? [];
 
   // 검색 실패 시 토스트 안내 (요청이 실패할 때마다 한 번)
@@ -69,7 +71,16 @@ const AdminHome = () => {
             </div>
           )}
 
-          {!isSearching && hasSearched && (
+          {!isSearching && hasSearched && search.isError && (
+            <div className="results-container search-error" role="alert">
+              <p>검색 결과를 불러오지 못했습니다.</p>
+              <button type="button" className="retry-button" onClick={() => void search.refetch()}>
+                다시 시도
+              </button>
+            </div>
+          )}
+
+          {!isSearching && hasSearched && !search.isError && (
             <div className="results-container">
               {searchResults.length > 0 ? (
                 <>

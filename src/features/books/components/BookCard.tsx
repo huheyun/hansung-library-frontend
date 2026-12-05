@@ -1,4 +1,4 @@
-import { useId, useState, type MouseEvent } from 'react';
+import { useEffect, useId, useRef, useState, type MouseEvent } from 'react';
 import { postBookCancel, postBookLocation, type Book } from '@/shared/api';
 import { useToast } from '@/shared/ui/toast';
 import { DEFAULT_BOOK_COVER, handleCoverError } from '../lib/cover';
@@ -60,8 +60,40 @@ const BookCard = ({ book }: { book: Book }) => {
 
   const statusInfo = getStatusInfo();
 
+  // 진행 중인 안내 요청 (언마운트 시 서버 쪽 요청이 남지 않도록 ref 로도 추적)
+  const guideRef = useRef<{ active: boolean; requestId: string | null; barcode: string }>({
+    active: false,
+    requestId: null,
+    barcode: book.barcode,
+  });
+  const mountedRef = useRef(true);
+  const cancelButtonRef = useRef<HTMLButtonElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+
+  // 안내 중에 카드가 사라지면(검색 결과 교체 등) 안내 요청을 취소한다
+  useEffect(() => {
+    mountedRef.current = true;
+    const guide = guideRef.current;
+    return () => {
+      mountedRef.current = false;
+      if (guide.active && guide.requestId) {
+        void postBookCancel({
+          id: guide.barcode,
+          requestId: guide.requestId,
+          timestamp: new Date().toISOString(),
+        }).catch((err: unknown) => console.error('안내 취소 전송 실패:', err));
+      }
+    };
+  }, []);
+
+  // 모달이 열리면 취소 버튼으로 포커스 이동
+  useEffect(() => {
+    if (isGuiding) cancelButtonRef.current?.focus();
+  }, [isGuiding, loading]);
+
   const handleInfoClick = async (e: MouseEvent) => {
     e.stopPropagation();
+    guideRef.current = { active: true, requestId: null, barcode: book.barcode };
     setIsGuiding(true); // 모달 즉시 표시
     setLoading(true);
     try {
@@ -70,19 +102,37 @@ const BookCard = ({ book }: { book: Book }) => {
         title: book.title,
         timestamp: new Date().toISOString(),
       });
-      setRequestId(res?.requestId ?? null);
+      const id = res?.requestId ?? null;
+      guideRef.current.requestId = id;
+      // 응답 전에 카드가 언마운트됐다면 방금 생성된 안내 요청을 바로 취소한다
+      if (!mountedRef.current) {
+        if (id) {
+          void postBookCancel({
+            id: book.barcode,
+            requestId: id,
+            timestamp: new Date().toISOString(),
+          }).catch((err: unknown) => console.error('안내 취소 전송 실패:', err));
+        }
+        return;
+      }
+      setRequestId(id);
       console.log('도서 위치 전송 완료:', book.title, res);
     } catch (err) {
+      guideRef.current.active = false;
       console.error('도서 위치 전송 실패:', err);
-      toast.error('도서 안내 요청에 실패했습니다. 잠시 후 다시 시도해 주세요.');
-      setIsGuiding(false);
+      if (mountedRef.current) {
+        toast.error('도서 안내 요청에 실패했습니다. 잠시 후 다시 시도해 주세요.');
+        setIsGuiding(false);
+      }
     } finally {
-      setLoading(false);
+      if (mountedRef.current) setLoading(false);
     }
   };
 
   const handleCancelGuide = async (e?: MouseEvent) => {
     e?.stopPropagation();
+    // 안내 요청(book-click)이 아직 진행 중이면 requestId 가 없어 취소가 무시되므로 막는다
+    if (loading) return;
     setLoading(true);
     try {
       await postBookCancel({
@@ -95,9 +145,13 @@ const BookCard = ({ book }: { book: Book }) => {
       console.error('안내 취소 전송 실패:', err);
       toast.error('안내 취소 요청에 실패했습니다.');
     } finally {
-      setLoading(false);
-      setIsGuiding(false);
-      setRequestId(null);
+      guideRef.current.active = false;
+      if (mountedRef.current) {
+        setLoading(false);
+        setIsGuiding(false);
+        setRequestId(null);
+        triggerRef.current?.focus();
+      }
     }
   };
 
@@ -116,6 +170,7 @@ const BookCard = ({ book }: { book: Book }) => {
           <button
             type="button"
             className="overlay-button"
+            ref={triggerRef}
             onClick={handleInfoClick}
             aria-label={`${book.title} 도서 안내 요청`}
           >
@@ -167,6 +222,9 @@ const BookCard = ({ book }: { book: Book }) => {
           aria-modal="true"
           aria-labelledby={modalMessageId}
           onClick={handleCancelGuide}
+          onKeyDown={(e) => {
+            if (e.key === 'Escape') void handleCancelGuide();
+          }}
         >
           <div className="robot-modal-inner" onClick={(e) => e.stopPropagation()}>
             <p id={modalMessageId} className="robot-modal-message" aria-live="polite">
@@ -179,6 +237,7 @@ const BookCard = ({ book }: { book: Book }) => {
               <button
                 className="robot-cancel-button"
                 type="button"
+                ref={cancelButtonRef}
                 onClick={handleCancelGuide}
                 disabled={loading}
               >
