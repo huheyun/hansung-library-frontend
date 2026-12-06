@@ -5,7 +5,8 @@ import { AppProviders } from './providers';
 import { ErrorBoundary } from '@/shared/ui/ErrorBoundary';
 import PageLoader from '@/shared/ui/PageLoader';
 import ProtectedRoute from '@/features/auth/components/ProtectedRoute';
-import './App.css';
+import { AdminLayout } from './layouts/AdminLayout';
+import { UserLayout } from './layouts/UserLayout';
 
 // 라우트 단위 코드 분할: 각 페이지는 처음 방문할 때 청크를 내려받는다
 const UserHome = lazy(() => import('@/features/books/pages/UserHome'));
@@ -14,6 +15,8 @@ const Books = lazy(() => import('@/features/books/pages/Books'));
 const BookShelf = lazy(() => import('@/features/shelf/pages/BookShelf'));
 const Chat = lazy(() => import('@/features/chat/pages/Chat'));
 const AdminAuth = lazy(() => import('@/features/auth/pages/AdminAuth'));
+// 개발 서버 전용 UI 갤러리 (프로덕션 빌드에서는 라우트·청크 모두 빠진다)
+const UiGallery = import.meta.env.DEV ? lazy(() => import('./dev/UiGallery')) : null;
 
 /**
  * 라우트 단위 에러 경계 + 지연 로딩 경계
@@ -29,25 +32,37 @@ const RouteBoundary = ({ children }: { children: ReactNode }) => {
   );
 };
 
-/** 관리자 페이지: 인증 확인 후 렌더링 */
-const admin = (page: ReactNode) => <ProtectedRoute>{page}</ProtectedRoute>;
-
-/** 라우트 정의 (사용자 페이지 기본, 관리자 페이지는 /admin 하위에서 보호) */
+/**
+ * 라우트 정의
+ * - 사용자 화면(UserLayout): 검색 홈, 관리자 인증, 상상챗(화면 높이를 채우는 변형)
+ * - 관리자 화면(AdminLayout): /admin 하위 전체를 인증 후 렌더링 (미인증 시 /admin/auth 로 이동)
+ */
 export const AppRoutes = () => (
   <RouteBoundary>
     <Routes>
-      <Route path="/" element={<UserHome />} />
+      <Route element={<UserLayout />}>
+        <Route index element={<UserHome />} />
+        {/* 관리자 인증 페이지(보호하지 않음). 인증 후 원래 가려던 경로로 돌아간다 */}
+        <Route path="admin/auth" element={<AdminAuth />} />
+        {UiGallery && <Route path="dev/ui" element={<UiGallery />} />}
+      </Route>
 
-      {/* 관리자 인증 페이지(보호하지 않음). 인증 후 원래 가려던 경로로 돌아간다 */}
-      <Route path="/admin/auth" element={<AdminAuth />} />
+      <Route element={<UserLayout fullHeight />}>
+        <Route path="chat" element={<Chat />} />
+      </Route>
 
-      {/* 관리자 모든 하위 경로 보호 → 미인증 시 /admin/auth 로 이동 */}
-      <Route path="/admin" element={admin(<AdminHome />)} />
-      <Route path="/admin/books" element={admin(<Books />)} />
-      <Route path="/admin/book-shelf" element={admin(<BookShelf />)} />
-
-      {/* Chat 페이지 */}
-      <Route path="/chat" element={<Chat />} />
+      <Route
+        path="admin"
+        element={
+          <ProtectedRoute>
+            <AdminLayout />
+          </ProtectedRoute>
+        }
+      >
+        <Route index element={<AdminHome />} />
+        <Route path="books" element={<Books />} />
+        <Route path="book-shelf" element={<BookShelf />} />
+      </Route>
 
       {/* 기본 리다이렉트 */}
       <Route path="*" element={<Navigate to="/" replace />} />
@@ -68,9 +83,7 @@ function App({ queryClient }: AppProps) {
   return (
     <AppProviders queryClient={queryClient}>
       <Router>
-        <div className="App">
-          <AppRoutes />
-        </div>
+        <AppRoutes />
       </Router>
     </AppProviders>
   );

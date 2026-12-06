@@ -1,7 +1,8 @@
 /**
  * 챗봇 목 핸들러 (POST /api/chat)
  * - fixtures/chatScenarios.ts 의 데모 지식베이스로 답변을 고르고
- * - text/event-stream(SSE) 으로 token 이벤트를 조금씩 흘려보낸 뒤 done(sources, usage) 으로 끝낸다.
+ * - text/event-stream(SSE) 으로 token 이벤트를 조금씩 흘려보낸 뒤 done(sources, books?, usage) 으로 끝낸다.
+ *   books 는 데모 확장 필드(추천·위치 안내 도서 카드)로, 원본 백엔드 형식에 더해지기만 한다.
  * 스트림 형식은 src/features/chat/api/streamChat.ts 주석 참고.
  */
 import { http, HttpResponse } from 'msw';
@@ -60,7 +61,7 @@ export const chatHandlers = [
       );
     }
 
-    const { answer, sources } = resolveChatScenario(question, db.getBooks());
+    const { answer, sources, books } = resolveChatScenario(question, db.getBooks());
     const historyText = (body?.history ?? []).map((h) => h.content).join('\n');
     const promptTokens = estimateTokens(question + historyText);
     const completionTokens = estimateTokens(answer);
@@ -72,7 +73,7 @@ export const chatHandlers = [
 
     const chunks = [
       ...tokenizeAnswer(answer).map((delta) => formatSseEvent('token', { delta })),
-      formatSseEvent('done', { sources, usage, requestId }),
+      formatSseEvent('done', { sources, ...(books ? { books } : {}), usage, requestId }),
     ];
 
     return new HttpResponse(

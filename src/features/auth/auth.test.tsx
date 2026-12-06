@@ -33,7 +33,7 @@ describe('관리자 인증 흐름', () => {
     renderAt('/admin/books');
 
     // 인증 UI 는 /admin/auth 한 곳에서만 보여준다 (ProtectedRoute 자체 모달 없음)
-    const input = await screen.findByLabelText('관리자 코드 입력');
+    const input = await screen.findByLabelText('관리자 코드');
     expect(currentPath()).toBe('/admin/auth');
     expect(screen.getAllByRole('heading', { name: /관리자 인증/ })).toHaveLength(1);
     // 데모 모드 코드 힌트
@@ -53,7 +53,7 @@ describe('관리자 인증 흐름', () => {
     const user = userEvent.setup();
     renderAt('/admin');
 
-    const input = await screen.findByLabelText('관리자 코드 입력');
+    const input = await screen.findByLabelText('관리자 코드');
     await user.type(input, '9999-wrong');
     await user.click(screen.getByRole('button', { name: '확인' }));
 
@@ -74,7 +74,7 @@ describe('관리자 인증 흐름', () => {
     );
     renderAt('/admin/auth');
 
-    await screen.findByLabelText('관리자 코드 입력');
+    await screen.findByLabelText('관리자 코드');
     await user.click(screen.getByRole('button', { name: '확인' }));
 
     expect(await screen.findByRole('alert')).toHaveTextContent('관리자 코드를 입력하세요.');
@@ -86,7 +86,7 @@ describe('관리자 인증 흐름', () => {
     server.use(http.post('*/api/admin/login', () => HttpResponse.error()));
     renderAt('/admin/auth');
 
-    await user.type(await screen.findByLabelText('관리자 코드 입력'), DEMO_ADMIN_CODE);
+    await user.type(await screen.findByLabelText('관리자 코드'), DEMO_ADMIN_CODE);
     await user.click(screen.getByRole('button', { name: '확인' }));
 
     expect(await screen.findByRole('alert')).toHaveTextContent('인증 서버에 연결할 수 없습니다');
@@ -102,7 +102,7 @@ describe('관리자 인증 흐름', () => {
     );
     renderAt('/admin/auth');
 
-    await user.type(await screen.findByLabelText('관리자 코드 입력'), DEMO_ADMIN_CODE);
+    await user.type(await screen.findByLabelText('관리자 코드'), DEMO_ADMIN_CODE);
     await user.click(screen.getByRole('button', { name: '확인' }));
 
     expect(await screen.findByRole('alert')).toHaveTextContent(
@@ -118,15 +118,24 @@ describe('관리자 인증 흐름', () => {
     await waitFor(() => expect(currentPath()).toBe('/admin'));
   });
 
-  it('사용자 홈의 관리자 버튼은 로그아웃(토큰 삭제) 후 인증 페이지로 보낸다', async () => {
+  it('상단 바의 관리자 링크: 미인증이면 인증 페이지, 인증돼 있으면 관리자 대시보드로 간다', async () => {
+    const user = userEvent.setup();
+    renderAt('/');
+    await user.click(await screen.findByRole('link', { name: '관리자' }));
+    expect(await screen.findByLabelText('관리자 코드')).toBeInTheDocument();
+    expect(currentPath()).toBe('/admin/auth');
+  });
+
+  it('관리자 레이아웃의 로그아웃은 토큰을 지우고 사용자 홈으로 보낸다', async () => {
     const user = userEvent.setup();
     sessionStorage.setItem(ADMIN_TOKEN_KEY, 'demo-existing');
-    renderAt('/');
+    renderAt('/admin');
 
-    await user.click(await screen.findByRole('button', { name: '관리자 페이지' }));
+    expect(await screen.findByRole('heading', { name: '대시보드' })).toBeInTheDocument();
+    // 사이드바(데스크톱)와 상단 바(태블릿)에 모두 있으므로 첫 번째 버튼을 누른다
+    await user.click(screen.getAllByRole('button', { name: '로그아웃' })[0]);
 
-    expect(await screen.findByLabelText('관리자 코드 입력')).toBeInTheDocument();
-    expect(currentPath()).toBe('/admin/auth');
+    await waitFor(() => expect(currentPath()).toBe('/'));
     expect(sessionStorage.getItem(ADMIN_TOKEN_KEY)).toBeNull();
   });
 

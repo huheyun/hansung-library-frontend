@@ -1,9 +1,10 @@
-import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Navigate, useLocation, useNavigate } from 'react-router-dom';
+import { Eye, EyeOff, LockKeyhole } from 'lucide-react';
+import { Button, Card, Input } from '@/shared/ui';
 import { AdminAuthUnavailableError, useAuth } from '../AuthContext';
 import DemoCodeHint from '../components/DemoCodeHint';
 import { getRedirectPath } from '../redirect';
-import './AdminAuth.css';
 
 /**
  * 관리자 인증 페이지 (관리자 인증 UI 는 이곳 하나뿐)
@@ -16,13 +17,11 @@ const AdminAuth = () => {
   const location = useLocation();
   const redirectTo = getRedirectPath(location.state);
 
-  const [adminCodeInput, setAdminCodeInput] = useState('');
+  const [code, setCode] = useState('');
   const [authError, setAuthError] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [revealed, setRevealed] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
-  const inputId = useId();
-  const errorId = useId();
-  const titleId = useId();
 
   useEffect(() => {
     inputRef.current?.focus();
@@ -37,7 +36,7 @@ const AdminAuth = () => {
     e.preventDefault();
     if (isSubmitting) return;
 
-    if (!adminCodeInput.trim()) {
+    if (!code.trim()) {
       setAuthError('관리자 코드를 입력하세요.');
       inputRef.current?.focus();
       return;
@@ -46,7 +45,7 @@ const AdminAuth = () => {
     setAuthError('');
     setIsSubmitting(true);
     try {
-      if (await adminLogin(adminCodeInput)) {
+      if (await adminLogin(code)) {
         navigate(redirectTo, { replace: true });
         return;
       }
@@ -61,60 +60,83 @@ const AdminAuth = () => {
     } finally {
       setIsSubmitting(false);
     }
-    setAdminCodeInput('');
+    setCode('');
     inputRef.current?.focus();
   };
 
   return (
-    <div className="admin-auth-overlay">
-      <div className="admin-auth-modal" role="dialog" aria-modal="true" aria-labelledby={titleId}>
-        <h2 id={titleId}>
-          <span aria-hidden="true">🔐 </span>관리자 인증
-        </h2>
-        <p>관리자 페이지에 접근하려면 인증 코드를 입력하세요.</p>
+    <div className="container-page flex justify-center py-12 md:py-20">
+      <Card variant="elevated" padding="lg" className="w-full max-w-md">
+        <div className="mb-6 flex flex-col items-center text-center">
+          <span
+            aria-hidden="true"
+            className="mb-4 flex size-12 items-center justify-center rounded-full bg-primary-50 text-primary-700"
+          >
+            <LockKeyhole className="size-6" />
+          </span>
+          <h1 className="text-2xl font-bold tracking-tight text-gray-900">관리자 인증</h1>
+          <p className="mt-1.5 text-sm text-gray-500">
+            관리자 화면에 들어가려면 인증 코드를 입력하세요.
+          </p>
+        </div>
 
-        <form onSubmit={handleSubmit} noValidate>
-          <label htmlFor={inputId} className="sr-only">
-            관리자 코드 입력
-          </label>
-          <input
-            id={inputId}
-            ref={inputRef}
-            type="password"
-            autoComplete="current-password"
-            value={adminCodeInput}
-            onChange={(e) => setAdminCodeInput(e.target.value)}
-            placeholder="관리자 코드 입력"
-            className="admin-code-input"
-            aria-invalid={authError ? true : undefined}
-            aria-describedby={authError ? errorId : undefined}
+        <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-4">
+          <DemoCodeHint
+            onUse={(demo) => {
+              setCode(demo);
+              setAuthError('');
+              inputRef.current?.focus();
+            }}
           />
-          {authError && (
-            <p id={errorId} className="auth-error" role="alert">
-              {authError}
-            </p>
-          )}
 
-          <div className="auth-buttons">
-            <button
-              type="submit"
-              className="auth-submit-btn"
-              disabled={isSubmitting}
-              aria-busy={isSubmitting}
-            >
-              {isSubmitting ? '확인 중...' : '확인'}
-            </button>
-            <button
-              type="button"
-              className="auth-cancel-btn"
+          <Input
+            ref={inputRef}
+            label="관리자 코드"
+            type={revealed ? 'text' : 'password'}
+            inputMode="numeric"
+            autoComplete="current-password"
+            size="lg"
+            value={code}
+            onChange={(e) => {
+              setCode(e.target.value);
+              if (authError) setAuthError('');
+            }}
+            placeholder="코드 4자리"
+            className="font-mono tracking-[0.3em] placeholder:font-sans placeholder:tracking-normal"
+            error={authError || undefined}
+            readOnly={isSubmitting}
+            rightSlot={
+              <button
+                type="button"
+                onClick={() => setRevealed((v) => !v)}
+                aria-label={revealed ? '코드 숨기기' : '코드 보기'}
+                aria-pressed={revealed}
+                className="-mr-1 inline-flex size-8 items-center justify-center rounded-md text-gray-500 transition-colors hover:bg-gray-100 hover:text-gray-800"
+              >
+                {revealed ? (
+                  <EyeOff aria-hidden="true" className="size-4" />
+                ) : (
+                  <Eye aria-hidden="true" className="size-4" />
+                )}
+              </button>
+            }
+          />
+
+          <div className="mt-2 flex flex-col gap-2">
+            <Button type="submit" size="lg" fullWidth loading={isSubmitting} loadingLabel="확인 중">
+              확인
+            </Button>
+            <Button
+              variant="ghost"
+              size="lg"
+              fullWidth
               onClick={() => navigate('/', { replace: true })}
             >
               취소
-            </button>
+            </Button>
           </div>
         </form>
-        <DemoCodeHint />
-      </div>
+      </Card>
     </div>
   );
 };

@@ -1,0 +1,212 @@
+/*
+ * 디자인 토큰 (Tailwind v4 @theme)
+ * 방향: 클린 & 미니멀. 흰 바탕 + 넉넉한 여백, 한성대 남색(primary)을 유일한 포인트 색으로 쓴다.
+ * - 이 파일이 색·타이포·radius·shadow·간격 토큰의 단일 출처다.
+ * - 토큰은 Tailwind 유틸리티로 바로 쓴다. 예: bg-primary-800, text-gray-600, bg-available-bg
+ * - 대비: 본문 텍스트는 gray-600 이상(7:1), 보조 텍스트 gray-500(4.7:1). gray-400 은 아이콘·장식 전용.
+ */
+@theme {
+  /* ---------- 글꼴 ---------- */
+  --font-sans:
+    'Pretendard Variable', Pretendard, -apple-system, BlinkMacSystemFont, system-ui,
+    'Apple SD Gothic Neo', 'Noto Sans KR', 'Malgun Gothic', sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+  /* ---------- 색: 한성 남색 (primary) ---------- */
+  --color-primary-50: #eef3fa;
+  --color-primary-100: #dce5f3;
+  --color-primary-200: #b9cae6;
+  --color-primary-300: #8ea8d3;
+  --color-primary-400: #5e80ba;
+  --color-primary-500: #3a5f9e;
+  --color-primary-600: #234883;
+  --color-primary-700: #15376d;
+  --color-primary-800: #0b2a5b; /* 기본 포인트 색 (흰 글자 대비 13.9:1) */
+  --color-primary-900: #071d40;
+  --color-primary-950: #04122a;
+
+  /* ---------- 색: 중립 회색 (Tailwind 기본 gray 를 덮어쓴다) ---------- */
+  --color-gray-50: #f8f9fb;
+  --color-gray-100: #f1f3f6;
+  --color-gray-200: #e4e7ec;
+  --color-gray-300: #d0d5dd;
+  --color-gray-400: #98a1b0;
+  --color-gray-500: #6b7484;
+  --color-gray-600: #4b5462;
+  --color-gray-700: #363d49;
+  --color-gray-800: #222833;
+  --color-gray-900: #14181f;
+
+  /* ---------- 색: 도서 상태 (차분한 톤, 형광색 금지) ---------- */
+  /* 책 있음 */
+  --color-available-bg: #ecf7f1;
+  --color-available-fg: #17663f;
+  --color-available-border: #bfe3cf;
+  --color-available-solid: #2f9e62;
+  /* 책 없음(누락) */
+  --color-missing-bg: #fdf0ef;
+  --color-missing-fg: #a6302a;
+  --color-missing-border: #f3c9c5;
+  --color-missing-solid: #d9473f;
+  /* 순서 바뀜 */
+  --color-misplaced-bg: #fdf5e7;
+  --color-misplaced-fg: #8a5300;
+  --color-misplaced-border: #f1d9a8;
+  --color-misplaced-solid: #d99a1e;
+  /* 위치 잘못됨 */
+  --color-wrong-location-bg: #f3f0fc;
+  --color-wrong-location-fg: #5b3db0;
+  --color-wrong-location-border: #d9d0f5;
+  --color-wrong-location-solid: #7c5cd6;
+
+  /* ---------- 색: 일반 의미 색 (토스트·폼 오류 등) ---------- */
+  --color-success-bg: #ecf7f1;
+  --color-success-fg: #17663f;
+  --color-success-solid: #2f9e62;
+  --color-danger-bg: #fdf0ef;
+  --color-danger-fg: #a6302a;
+  --color-danger-solid: #c2362f; /* 흰 글자 대비 5.4:1 */
+  --color-danger-hover: #a12a24;
+  --color-warning-bg: #fdf5e7;
+  --color-warning-fg: #8a5300;
+  --color-warning-solid: #d99a1e;
+  --color-info-bg: #eef3fa;
+  --color-info-fg: #15376d;
+  --color-info-solid: #3a5f9e;
+
+  /* ---------- 표면 ---------- */
+  --color-surface: #ffffff;
+  --color-canvas: #f8f9fb; /* 관리자 화면 바탕 */
+  --color-overlay: rgb(20 24 31 / 0.45);
+
+  /* ---------- 타이포 스케일 (기본 16px) ---------- */
+  --text-2xs: 0.6875rem;
+  --text-2xs--line-height: 1rem;
+  --text-xs: 0.75rem;
+  --text-xs--line-height: 1.125rem;
+  --text-sm: 0.875rem;
+  --text-sm--line-height: 1.375rem;
+  --text-base: 1rem;
+  --text-base--line-height: 1.625rem;
+  --text-lg: 1.125rem;
+  --text-lg--line-height: 1.75rem;
+  --text-xl: 1.25rem;
+  --text-xl--line-height: 1.875rem;
+  --text-2xl: 1.5rem;
+  --text-2xl--line-height: 2.125rem;
+  --text-3xl: 1.875rem;
+  --text-3xl--line-height: 2.5rem;
+  --text-4xl: 2.25rem;
+  --text-4xl--line-height: 2.875rem;
+
+  --tracking-tight: -0.02em;
+  --tracking-snug: -0.01em;
+
+  /* ---------- radius ---------- */
+  --radius-xs: 0.25rem;
+  --radius-sm: 0.375rem;
+  --radius-md: 0.5rem;
+  --radius-lg: 0.75rem;
+  --radius-xl: 1rem;
+  --radius-2xl: 1.25rem;
+
+  /* ---------- 그림자 (아주 옅게) ---------- */
+  --shadow-xs: 0 1px 2px rgb(16 24 40 / 0.05);
+  --shadow-sm: 0 1px 3px rgb(16 24 40 / 0.06), 0 1px 2px rgb(16 24 40 / 0.04);
+  --shadow-md: 0 4px 12px -2px rgb(16 24 40 / 0.08), 0 2px 4px -2px rgb(16 24 40 / 0.04);
+  --shadow-lg: 0 12px 32px -6px rgb(16 24 40 / 0.12), 0 4px 8px -4px rgb(16 24 40 / 0.05);
+  --shadow-xl: 0 24px 48px -12px rgb(16 24 40 / 0.18);
+
+  /* ---------- 간격 리듬 ---------- */
+  /* Tailwind 기본(--spacing: 0.25rem = 4px) 단위를 그대로 쓴다. 섹션 간격은 8의 배수(8·16·24·32·48·64) 권장 */
+  --spacing: 0.25rem;
+
+  /* ---------- 레이아웃 ---------- */
+  --container-content: 72rem; /* 사용자 화면 본문 최대 폭 (1152px) */
+  --container-admin: 80rem; /* 관리자 화면 본문 최대 폭 (1280px) */
+  --container-prose: 42rem;
+
+  /* ---------- 모션 ---------- */
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --animate-fade-in: fade-in 160ms var(--ease-out);
+  --animate-scale-in: scale-in 180ms var(--ease-out);
+  --animate-slide-up: slide-up 240ms var(--ease-out);
+  --animate-slide-left: slide-left 240ms var(--ease-out);
+  --animate-toast-in: slide-up 200ms var(--ease-out);
+
+  @keyframes fade-in {
+    from {
+      opacity: 0;
+    }
+  }
+  @keyframes scale-in {
+    from {
+      opacity: 0;
+      transform: scale(0.97) translateY(4px);
+    }
+  }
+  @keyframes slide-up {
+    from {
+      transform: translateY(16px);
+      opacity: 0;
+    }
+  }
+  @keyframes slide-left {
+    from {
+      transform: translateX(24px);
+      opacity: 0;
+    }
+  }
+}
+
+/* 좌우 여백(거터): 768 → 24px, 1024 → 32px, 1440+ → 40px */
+:root {
+  --gutter: 1.5rem;
+  --topbar-h: 4rem;
+}
+@media (min-width: 1024px) {
+  :root {
+    --gutter: 2rem;
+  }
+}
+@media (min-width: 1440px) {
+  :root {
+    --gutter: 2.5rem;
+  }
+}
+@media (max-width: 479.98px) {
+  :root {
+    --gutter: 1rem;
+  }
+}
+
+/* 본문 컨테이너: 최대 폭 + 반응형 거터 */
+@utility container-page {
+  width: 100%;
+  max-width: calc(var(--container-content) + var(--gutter) * 2);
+  margin-inline: auto;
+  padding-inline: var(--gutter);
+}
+@utility container-admin {
+  width: 100%;
+  max-width: calc(var(--container-admin) + var(--gutter) * 2);
+  margin-inline: auto;
+  padding-inline: var(--gutter);
+}
+
+/* 공통 포커스 링 (키보드 포커스에서만) */
+@utility focus-ring {
+  outline: 2px solid transparent;
+  outline-offset: 2px;
+  &:focus-visible {
+    outline: 2px solid var(--color-primary-500);
+    outline-offset: 2px;
+  }
+}
+
+/* 시트 배치 기준: 좁은 화면 또는 세로 태블릿에서는 바텀시트 */
+@custom-variant sheet-bottom {
+  @media (max-width: 767.98px), (orientation: portrait) and (max-width: 1023.98px) {
+    @slot;
+  }
+}

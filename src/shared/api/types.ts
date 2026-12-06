@@ -30,7 +30,8 @@ export interface Book {
   /** 같은 location 안에서의 기대 순서 (1부터) */
   position: number;
   call_number: string;
-  image_url: string;
+  /** 표지 이미지 URL. 없거나 로드에 실패하면 BookCover 가 표지를 생성한다 */
+  image_url?: string;
   /** 정상 위치에 꽂혀 있음 */
   available: boolean;
   /** 같은 칸에 있으나 순서가 잘못됨 */
@@ -38,6 +39,43 @@ export interface Book {
   /** 다른 칸에 잘못 꽂힘 */
   'wrong-location': boolean;
   status: BookStatus;
+
+  // ---- 데모 확장 필드 (원본 28권에는 없음, 일반 서가 도서에만 있음) ----
+  /** 출판사 */
+  publisher?: string;
+  /** 출판 연도 */
+  year?: number;
+  /** KDC 분류기호 (예: '813.7') */
+  kdc?: string;
+  /** 분류 라벨 (예: '문학', 'IT·컴퓨터') */
+  category?: string;
+  /** 누적 대출 수 (인기 순위 기준) */
+  loanCount?: number;
+}
+
+/** GET /api/search 응답 (페이지네이션) */
+export interface SearchResponse {
+  items: Book[];
+  /** 조건에 맞는 전체 건수 (limit/offset 적용 전) */
+  total: number;
+}
+
+/** GET /api/search 쿼리 옵션 */
+export interface SearchParams {
+  /** 한 번에 받을 개수 (기본 30, 최대 100) */
+  limit?: number;
+  /** 건너뛸 개수 (기본 0) */
+  offset?: number;
+  /** 분류 라벨 필터 (예: '문학') */
+  category?: string;
+}
+
+/** GET /api/search/suggest 응답 원소 */
+export interface SearchSuggestion {
+  /** 도서 바코드 */
+  id: Barcode;
+  title: string;
+  author: string;
 }
 
 /** 로봇 상태 */
@@ -128,10 +166,32 @@ export interface ChatUsage {
   total_tokens?: number;
 }
 
+/**
+ * 답변 속 추천·안내 도서 (데모 확장, 선택 필드)
+ * 원본 백엔드에는 없으며, 있으면 화면이 표지 카드로 보여 준다.
+ */
+export interface ChatBookRef {
+  barcode: Barcode;
+  title: string;
+  author: string;
+  location: ShelfLocation;
+  call_number?: string;
+  status?: BookStatus;
+  publisher?: string;
+  year?: number;
+  kdc?: string;
+  category?: string;
+  image_url?: string;
+  /** 추천 이유 (한 줄) */
+  reason?: string;
+}
+
 /** POST /api/chat 응답 */
 export interface ChatResponse {
   answer: string;
   sources: ChatSource[];
+  /** 추천 도서 (선택, 데모 확장) */
+  books?: ChatBookRef[];
   usage?: ChatUsage;
   requestId: string;
 }

@@ -9,6 +9,7 @@ import {
   type Book,
 } from '@/shared/api';
 import { getBookStatus } from '@/shared/lib/bookStatus';
+import { isRobotZoneLocation } from '@/shared/lib/zones';
 import { generateExpectedBarcodes } from '@/shared/domain/shelfStatus';
 import { db } from '../db';
 import {
@@ -30,8 +31,16 @@ const countBy = (books: Book[]) =>
     return acc;
   }, {});
 
+/** 로봇 스캔 구역(1F-a-*) 도서만 (일반 서가 도서는 스캔 대상이 아니다) */
+const robotZoneBooks = () => db.getBooks().filter((b) => isRobotZoneLocation(b.location));
+
 describe('buildScanPlan', () => {
-  const expected = generateExpectedBarcodes(db.getBooks());
+  const expected = generateExpectedBarcodes(robotZoneBooks());
+
+  it('시뮬레이터가 쓰는 기대 목록은 로봇 구역 칸만 포함한다', () => {
+    expect(Object.keys(db.getExpectedBarcodes())).toEqual(['1F-a-1', '1F-a-2', '1F-a-3', '1F-a-4']);
+    expect(db.getExpectedBarcodes()).toEqual(expected);
+  });
 
   it('같은 회차는 항상 같은 계획 (결정적)', () => {
     expect(buildScanPlan(expected, 0)).toEqual(buildScanPlan(expected, 0));
@@ -98,14 +107,25 @@ describe('scanSimulator (가짜 타이머)', () => {
     expect(getScanProgress()).toEqual({ currentLocation: null, done: 4, total: 4 });
 
     // 회차 0: 누락·순서 오류·위치 오류가 모두 반영됨
-    const counts = countBy(db.getBooks());
+    const counts = countBy(robotZoneBooks());
     expect(counts['not-available']).toBeGreaterThan(0);
     expect(counts.misplaced).toBeGreaterThan(0);
     expect(counts['wrong-location']).toBe(1);
     expect(counts.available).toBeGreaterThan(20);
   });
 
+  it('일반 서가 도서는 스캔해도 바뀌지 않는다', () => {
+    const before = db.getBooks().filter((b) => !isRobotZoneLocation(b.location));
+    expect(before.length).toBeGreaterThanOrEqual(100);
+    startScanSimulation();
+    vi.advanceTimersByTime(SHELF_MS * 10);
+    expect(db.getRobotStatus()).toBe('complete');
+    expect(db.getBooks().filter((b) => !isRobotZoneLocation(b.location))).toEqual(before);
+  });
+
   it('중단하면 남은 칸은 건너뛰고 complete', () => {
+    const rest = (books: Book[]) => books.filter((b) => b.location !== '1F-a-1');
+    const initial = structuredClone(rest(robotZoneBooks()));
     startScanSimulation();
     vi.advanceTimersByTime(SHELF_MS);
     stopScanSimulation();
@@ -115,12 +135,7 @@ describe('scanSimulator (가짜 타이머)', () => {
 
     vi.advanceTimersByTime(SHELF_MS * 10);
     // 1F-a-2 이후 칸은 초기 상태 그대로
-    expect(
-      db
-        .getBooks()
-        .filter((b) => b.location !== '1F-a-1')
-        .every((b) => !b.available),
-    ).toBe(true);
+    expect(rest(robotZoneBooks())).toEqual(initial);
   });
 });
 

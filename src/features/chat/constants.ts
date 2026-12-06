@@ -2,11 +2,12 @@
  * 상상 Chat 상수
  */
 
-export const ASSISTANT_ICON = `${import.meta.env.BASE_URL}images/image3.png`;
-
 export { LIBRARY_HOMEPAGE_URL } from '@/shared/lib/links';
 
 export const GREETING_MESSAGE = '안녕하세요! 무엇을 도와드릴까요?';
+
+/** 챗봇 이름 (마스코트) */
+export const ASSISTANT_NAME = '상상부기';
 
 /** 대화 기록(history)으로 함께 보낼 최대 메시지 수 */
 export const MAX_HISTORY_MESSAGES = 10;
@@ -91,7 +92,7 @@ export const SUGGESTION_PROMPTS: Record<SuggestionType, string> = {
   disability: '한성대학교 학술정보관의 1.책나래 서비스 / 2.신청가능 권수 안내',
 };
 
-/** 📦 도서 이용 안내 드롭다운 항목 */
+/** 도서 이용 안내 메뉴 항목 */
 export const LOAN_MENU_ITEMS: { type: SuggestionType; label: string }[] = [
   { type: 'return', label: '도서 반납/연체 안내' },
   { type: 'extend', label: '도서 연장/예약/분실' },

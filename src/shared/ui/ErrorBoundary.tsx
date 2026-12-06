@@ -1,5 +1,7 @@
 import { Component, type ErrorInfo, type ReactNode } from 'react';
-import './ErrorBoundary.css';
+import { TriangleAlert } from 'lucide-react';
+import { Button } from './Button';
+import { EmptyState } from './EmptyState';
 
 export interface ErrorBoundaryFallbackProps {
   error: Error;
@@ -62,18 +64,27 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
     }
 
     return (
-      <div className="error-boundary" role="alert">
-        <h2>문제가 발생했습니다</h2>
-        <p>화면을 표시하는 중 오류가 발생했습니다. 잠시 후 다시 시도해 주세요.</p>
-        {import.meta.env.DEV && <pre className="error-boundary-detail">{error.message}</pre>}
-        <div className="error-boundary-actions">
-          <button type="button" onClick={this.reset}>
-            다시 시도
-          </button>
-          <button type="button" onClick={() => window.location.assign('/')}>
-            홈으로
-          </button>
-        </div>
+      <div className="mx-auto w-full max-w-lg px-4 py-12">
+        <EmptyState
+          tone="error"
+          icon={<TriangleAlert />}
+          headingLevel="h2"
+          title="문제가 발생했습니다"
+          description="화면을 표시하는 중 오류가 발생했습니다. 잠시 후 다시 시도해 주세요."
+          action={
+            <>
+              <Button onClick={this.reset}>다시 시도</Button>
+              <Button variant="secondary" onClick={() => window.location.assign('/')}>
+                홈으로
+              </Button>
+            </>
+          }
+        />
+        {import.meta.env.DEV && (
+          <pre className="mt-2 overflow-x-auto rounded-lg bg-gray-50 p-3 text-xs whitespace-pre-wrap text-danger-fg">
+            {error.message}
+          </pre>
+        )}
       </div>
     );
   }

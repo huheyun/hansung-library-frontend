@@ -1,5 +1,13 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { getRobotStatus, startScan, stopScan, type RobotStatusResponse } from '@/shared/api';
+import { recordRobotStatus } from '../hooks/useScanTimeline';
+
+/** 로봇 상태를 받을 때마다 스캔 시작·종료 시각을 기록한다 (어느 화면에서 폴링하든) */
+async function fetchRobotStatus(): Promise<RobotStatusResponse> {
+  const response = await getRobotStatus();
+  recordRobotStatus(response.status);
+  return response;
+}
 
 /** 로봇 상태 쿼리 키 */
 export const robotStatusQueryKey = ['robot', 'status'] as const;
@@ -16,7 +24,7 @@ export const IDLE_POLL_MS = 5000;
 export function useRobotStatusQuery() {
   return useQuery({
     queryKey: robotStatusQueryKey,
-    queryFn: getRobotStatus,
+    queryFn: fetchRobotStatus,
     staleTime: 0,
     refetchInterval: (query) =>
       query.state.data?.status === 'scanning' ? SCANNING_POLL_MS : IDLE_POLL_MS,
@@ -30,10 +38,15 @@ export function useStartScanMutation() {
     mutationFn: startScan,
     onSuccess: (response) => {
       if (!response.success) return;
+      // 지난 스캔의 진행률(예: 4/4 완료)이 새 스캔에 남아 보이지 않게 진행 상황을 처음으로 되돌린다
       queryClient.setQueryData<RobotStatusResponse>(robotStatusQueryKey, (prev) => ({
         ...prev,
         status: 'scanning',
+        progress: prev?.progress
+          ? { ...prev.progress, done: 0, currentLocation: null }
+          : prev?.progress,
       }));
+      recordRobotStatus('scanning');
       void queryClient.invalidateQueries({ queryKey: robotStatusQueryKey });
     },
   });
@@ -50,6 +63,7 @@ export function useStopScanMutation() {
         ...prev,
         status: 'complete',
       }));
+      recordRobotStatus('complete');
       void queryClient.invalidateQueries({ queryKey: robotStatusQueryKey });
     },
   });
